@@ -1,5 +1,5 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Stethoscope,
   Building2,
@@ -15,6 +15,12 @@ import {
   Clock,
   Printer,
   ChevronRight,
+  ChevronDown,
+  Menu,
+  X,
+  LogIn,
+  UserPlus,
+  KeyRound,
   Activity,
   Layers,
 } from 'lucide-react';
@@ -25,6 +31,29 @@ import { ROLES } from '../../utils/constants';
 const LandingPage = () => {
   const navigate = useNavigate();
   const { switchRole } = useAuth();
+  const [portalMenuOpen, setPortalMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const portalMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (portalMenuRef.current && !portalMenuRef.current.contains(event.target)) {
+        setPortalMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setPortalMenuOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   const handleEnterPortal = (role) => {
     switchRole(role);
@@ -35,7 +64,7 @@ const LandingPage = () => {
     <div className="min-h-screen bg-[#F7F6F0] text-[#343A35] flex flex-col">
       {/* Navigation Bar */}
       <nav className="sticky top-0 z-40 bg-[#F7F6F0]/90 backdrop-blur-md border-b border-[#E8E7DF]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#78927C] flex items-center justify-center text-white font-black text-base shadow-sm">
               C+
@@ -50,7 +79,7 @@ const LandingPage = () => {
             </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-[#343A35]">
+          <div className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-[#343A35]">
             <a href="#features" className="hover:text-[#78927C] transition-colors">
               Features
             </a>
@@ -65,15 +94,102 @@ const LandingPage = () => {
             </a>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/doctor/login')}
-              className="hidden sm:inline-flex"
-            >
-              Doctor Login
-            </Button>
+          <div className="flex items-center gap-2.5">
+            {/* Desktop Portal Access Dropdown */}
+            <div className="relative hidden md:block" ref={portalMenuRef}>
+              <button
+                type="button"
+                onClick={() => setPortalMenuOpen((prev) => !prev)}
+                aria-expanded={portalMenuOpen}
+                aria-haspopup="true"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-[#E8E7DF] bg-white text-[#343A35] hover:bg-[#F7F6F0] hover:border-[#78927C]/50 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#78927C] focus:ring-offset-2"
+              >
+                <LogIn className="w-3.5 h-3.5 text-[#78927C]" />
+                <span>Portal Access</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-[#858A83] transition-transform duration-200 ${
+                    portalMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {portalMenuOpen && (
+                <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-[#E8E7DF] shadow-soft-lg p-2 z-50">
+                  {/* Doctor Portal */}
+                  <div className="p-2">
+                    <div className="flex items-center gap-2 px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#78927C]">
+                      <Stethoscope className="w-3.5 h-3.5" />
+                      <span>Doctor Portal</span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <Link
+                        to="/doctor/login"
+                        onClick={() => setPortalMenuOpen(false)}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#343A35] hover:bg-[#E5EAE1]/60 transition-colors"
+                      >
+                        <span>Doctor Login</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#858A83]" />
+                      </Link>
+                      <Link
+                        to="/doctor/register"
+                        onClick={() => setPortalMenuOpen(false)}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#343A35] hover:bg-[#E5EAE1]/60 transition-colors"
+                      >
+                        <span>Register Clinic</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#858A83]" />
+                      </Link>
+                    </div>
+                  </div>
+
+                  <div className="my-1 border-t border-[#E8E7DF]" />
+
+                  {/* Receptionist Portal */}
+                  <div className="p-2">
+                    <div className="flex items-center gap-2 px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#9a7332]">
+                      <Building2 className="w-3.5 h-3.5 text-[#D6B77A]" />
+                      <span>Receptionist Portal</span>
+                    </div>
+                    <Link
+                      to="/receptionist/login"
+                      onClick={() => setPortalMenuOpen(false)}
+                      className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#343A35] hover:bg-[#fbf4e8] transition-colors"
+                    >
+                      <span>Receptionist Login</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#858A83]" />
+                    </Link>
+                  </div>
+
+                  <div className="my-1 border-t border-[#E8E7DF]" />
+
+                  {/* Patient Portal */}
+                  <div className="p-2">
+                    <div className="flex items-center gap-2 px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#52775b]">
+                      <HeartPulse className="w-3.5 h-3.5 text-[#6E9878]" />
+                      <span>Patient Portal</span>
+                    </div>
+                    <div className="space-y-0.5">
+                      <Link
+                        to="/patient/login"
+                        onClick={() => setPortalMenuOpen(false)}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#343A35] hover:bg-[#E5EAE1]/60 transition-colors"
+                      >
+                        <span>Patient Login</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#858A83]" />
+                      </Link>
+                      <Link
+                        to="/patient/register"
+                        onClick={() => setPortalMenuOpen(false)}
+                        className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-[#343A35] hover:bg-[#E5EAE1]/60 transition-colors"
+                      >
+                        <span>Patient Registration</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#858A83]" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <Button
               variant="primary"
               size="sm"
@@ -83,8 +199,118 @@ const LandingPage = () => {
             >
               Live Demo
             </Button>
+
+            {/* Mobile Menu Button */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden p-2 rounded-lg border border-[#E8E7DF] bg-white text-[#343A35] hover:bg-[#E5EAE1]/50 transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Responsive Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-[#E8E7DF] bg-white/95 backdrop-blur-md px-4 py-4 space-y-4 shadow-soft-md">
+            <div className="grid grid-cols-2 gap-2 pb-3 border-b border-[#E8E7DF] text-xs font-medium text-[#343A35]">
+              <a
+                href="#features"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-lg hover:bg-[#F7F6F0]"
+              >
+                Features
+              </a>
+              <a
+                href="#portals"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-lg hover:bg-[#F7F6F0]"
+              >
+                Three Portals
+              </a>
+              <a
+                href="#prescriptions"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-lg hover:bg-[#F7F6F0]"
+              >
+                Digital Prescriptions
+              </a>
+              <a
+                href="#qr-records"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-lg hover:bg-[#F7F6F0]"
+              >
+                QR Records
+              </a>
+            </div>
+
+            {/* Doctor Portal Mobile Links */}
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#78927C] flex items-center gap-1.5 px-1">
+                <Stethoscope className="w-3.5 h-3.5" />
+                <span>Doctor Portal</span>
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  to="/doctor/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 rounded-lg border border-[#E8E7DF] bg-[#F7F6F0] text-xs font-semibold text-[#343A35] text-center hover:border-[#78927C]"
+                >
+                  Doctor Login
+                </Link>
+                <Link
+                  to="/doctor/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 rounded-lg border border-[#E8E7DF] bg-white text-xs font-semibold text-[#343A35] text-center hover:border-[#78927C]"
+                >
+                  Register Clinic
+                </Link>
+              </div>
+            </div>
+
+            {/* Receptionist Portal Mobile Link */}
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#9a7332] flex items-center gap-1.5 px-1">
+                <Building2 className="w-3.5 h-3.5 text-[#D6B77A]" />
+                <span>Receptionist Portal</span>
+              </p>
+              <Link
+                to="/receptionist/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block w-full px-3 py-2 rounded-lg border border-[#E8E7DF] bg-[#fbf4e8]/70 text-xs font-semibold text-[#343A35] text-center hover:border-[#D6B77A]"
+              >
+                Receptionist Login
+              </Link>
+            </div>
+
+            {/* Patient Portal Mobile Links */}
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#52775b] flex items-center gap-1.5 px-1">
+                <HeartPulse className="w-3.5 h-3.5 text-[#6E9878]" />
+                <span>Patient Portal</span>
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  to="/patient/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 rounded-lg border border-[#E8E7DF] bg-[#F7F6F0] text-xs font-semibold text-[#343A35] text-center hover:border-[#6E9878]"
+                >
+                  Patient Login
+                </Link>
+                <Link
+                  to="/patient/register"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 rounded-lg border border-[#E8E7DF] bg-white text-xs font-semibold text-[#343A35] text-center hover:border-[#6E9878]"
+                >
+                  Patient Registration
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Hero Section */}
@@ -198,9 +424,28 @@ const LandingPage = () => {
                 </ul>
               </div>
 
-              <div className="mt-8 pt-4 border-t border-[#E8E7DF]">
+              <div className="mt-8 pt-4 border-t border-[#E8E7DF] space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={LogIn}
+                    onClick={() => navigate('/doctor/login')}
+                  >
+                    Login
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    icon={UserPlus}
+                    onClick={() => navigate('/doctor/register')}
+                  >
+                    Register Clinic
+                  </Button>
+                </div>
                 <Button
-                  variant="primary"
+                  variant="ghost"
+                  size="sm"
                   className="w-full"
                   icon={ArrowRight}
                   iconPosition="right"
@@ -246,9 +491,19 @@ const LandingPage = () => {
                 </ul>
               </div>
 
-              <div className="mt-8 pt-4 border-t border-[#E8E7DF]">
+              <div className="mt-8 pt-4 border-t border-[#E8E7DF] space-y-2">
                 <Button
-                  variant="secondary"
+                  variant="champagne"
+                  size="sm"
+                  className="w-full"
+                  icon={KeyRound}
+                  onClick={() => navigate('/receptionist/login')}
+                >
+                  Login with Access Code
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="w-full"
                   icon={ArrowRight}
                   iconPosition="right"
@@ -294,9 +549,30 @@ const LandingPage = () => {
                 </ul>
               </div>
 
-              <div className="mt-8 pt-4 border-t border-[#E8E7DF]">
+              <div className="mt-8 pt-4 border-t border-[#E8E7DF] space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="flex-1 min-w-[100px]"
+                    icon={LogIn}
+                    onClick={() => navigate('/patient/login')}
+                  >
+                    Login
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 whitespace-nowrap"
+                    icon={UserPlus}
+                    onClick={() => navigate('/patient/register')}
+                  >
+                    Create Patient Account
+                  </Button>
+                </div>
                 <Button
-                  variant="outline"
+                  variant="ghost"
+                  size="sm"
                   className="w-full"
                   icon={ArrowRight}
                   iconPosition="right"

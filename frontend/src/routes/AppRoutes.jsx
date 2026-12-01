@@ -11,6 +11,7 @@ import DoctorRegister from '../pages/auth/DoctorRegister';
 import DoctorLogin from '../pages/auth/DoctorLogin';
 import PatientRegister from '../pages/auth/PatientRegister';
 import PatientLogin from '../pages/auth/PatientLogin';
+import ReceptionistLogin from '../pages/auth/ReceptionistLogin';
 import OTPVerification from '../pages/auth/OTPVerification';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 
@@ -35,6 +36,7 @@ const AppRoutes = () => {
       <Route path="/doctor/login" element={<DoctorLogin />} />
       <Route path="/patient/register" element={<PatientRegister />} />
       <Route path="/patient/login" element={<PatientLogin />} />
+      <Route path="/receptionist/login" element={<ReceptionistLogin />} />
       <Route path="/otp-verification" element={<OTPVerification />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
 

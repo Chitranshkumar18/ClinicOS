@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { HeartPulse, Mail, Lock, Building2, ArrowRight } from 'lucide-react';
+import { HeartPulse, Mail, Lock, Building2, KeyRound, ArrowRight } from 'lucide-react';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
 import { ROLES } from '../../utils/constants';
+import { isValidEmail, isValidPin } from '../../utils/validators';
 
 const PatientLogin = () => {
   const navigate = useNavigate();
@@ -147,19 +148,31 @@ const PatientLogin = () => {
                 icon={Mail}
                 placeholder="care@auraclinic.in"
                 required
-                {...register('clinicEmail', { required: 'Clinic email is required' })}
+                {...register('clinicEmail', {
+                  required: 'Clinic email is required',
+                  validate: (value) =>
+                    !isReceptionistLogin ||
+                    isValidEmail(value.trim()) ||
+                    'Enter a valid registered clinic email',
+                })}
                 error={errors.clinicEmail?.message}
               />
               <Input
                 label="Six-Digit Access Code"
-                type="text"
+                type="password"
+                icon={KeyRound}
+                inputMode="numeric"
                 placeholder="e.g. 849201"
                 maxLength={6}
+                autoComplete="one-time-code"
                 helperText="Code generated from Doctor Portal (valid for 5 days)"
                 required
                 {...register('accessCode', {
                   required: '6-digit code is required',
-                  minLength: { value: 6, message: 'Must be exactly 6 digits' },
+                  validate: (value) =>
+                    !isReceptionistLogin ||
+                    isValidPin(value) ||
+                    'Access code must contain exactly 6 numeric digits',
                 })}
                 error={errors.accessCode?.message}
               />
@@ -217,14 +230,29 @@ const PatientLogin = () => {
           </Button>
         </form>
 
-        {!isReceptionistLogin && (
-          <div className="mt-6 pt-4 border-t border-[#E8E7DF] text-center text-xs text-[#858A83]">
-            New patient?{' '}
-            <Link to="/patient/register" className="text-[#78927C] font-semibold hover:underline">
-              Create an Account
+        <div className="mt-6 pt-4 border-t border-[#E8E7DF] text-center space-y-2 text-xs text-[#858A83]">
+          {!isReceptionistLogin && (
+            <div>
+              New patient?{' '}
+              <Link to="/patient/register" className="text-[#78927C] font-semibold hover:underline">
+                Create an Account
+              </Link>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-3 text-[11px]">
+            <Link to="/doctor/login" className="text-[#858A83] hover:text-[#78927C] hover:underline">
+              Doctor Login
+            </Link>
+            <span className="text-[#E8E7DF]">•</span>
+            <Link to="/receptionist/login" className="text-[#858A83] hover:text-[#78927C] hover:underline">
+              Receptionist Login
+            </Link>
+            <span className="text-[#E8E7DF]">•</span>
+            <Link to="/" className="text-[#858A83] hover:text-[#343A35] hover:underline">
+              Home
             </Link>
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

@@ -134,11 +134,26 @@ const PatientRegister = () => {
           </Button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-[#E8E7DF] text-center text-xs text-[#858A83]">
-          Already registered?{' '}
-          <Link to="/patient/login" className="text-[#78927C] font-semibold hover:underline">
-            Sign In
-          </Link>
+        <div className="mt-6 pt-4 border-t border-[#E8E7DF] text-center space-y-2 text-xs text-[#858A83]">
+          <div>
+            Already registered?{' '}
+            <Link to="/patient/login" className="text-[#78927C] font-semibold hover:underline">
+              Sign In
+            </Link>
+          </div>
+          <div className="flex items-center justify-center gap-3 text-[11px]">
+            <Link to="/doctor/login" className="text-[#858A83] hover:text-[#78927C] hover:underline">
+              Doctor Login
+            </Link>
+            <span className="text-[#E8E7DF]">•</span>
+            <Link to="/receptionist/login" className="text-[#858A83] hover:text-[#78927C] hover:underline">
+              Receptionist Login
+            </Link>
+            <span className="text-[#E8E7DF]">•</span>
+            <Link to="/" className="text-[#858A83] hover:text-[#343A35] hover:underline">
+              Home
+            </Link>
+          </div>
         </div>
       </div>
     </div>

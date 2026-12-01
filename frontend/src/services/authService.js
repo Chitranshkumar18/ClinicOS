@@ -1,5 +1,6 @@
 import api from './api';
 import { mockDoctors, mockPatients } from '../data/mockData';
+import { isValidEmail, isValidPin } from '../utils/validators';
 
 export const authService = {
   // Doctor Auth Simulation
@@ -48,14 +49,17 @@ export const authService = {
   loginReceptionist: async ({ clinicEmail, accessCode }) => {
     // In future: return (await api.post('/auth/receptionist/login', { clinicEmail, accessCode })).data;
     await new Promise((resolve) => setTimeout(resolve, 350));
-    if (accessCode.length !== 6) {
-      throw new Error('Access code must be 6 digits.');
+    if (!isValidEmail((clinicEmail || '').trim())) {
+      throw new Error('Please enter a valid doctor or clinic email.');
+    }
+    if (!isValidPin(accessCode || '')) {
+      throw new Error('Access code must contain exactly 6 numeric digits.');
     }
     return {
       user: {
         id: 'REC-201',
         name: 'Sunita Sharma (Front Desk)',
-        clinicEmail,
+        clinicEmail: clinicEmail.trim(),
         clinicName: 'Aura Care Super Speciality Clinic',
         role: 'receptionist',
       },

@@ -160,11 +160,18 @@ const DoctorRegister = () => {
           </div>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-[#E8E7DF] text-center text-xs text-[#858A83]">
-          Already have an account?{' '}
-          <Link to="/doctor/login" className="text-[#78927C] font-semibold hover:underline">
-            Sign in as Doctor
-          </Link>
+        <div className="mt-6 pt-4 border-t border-[#E8E7DF] text-center space-y-2 text-xs text-[#858A83]">
+          <div>
+            Already have an account?{' '}
+            <Link to="/doctor/login" className="text-[#78927C] font-semibold hover:underline">
+              Sign in as Doctor
+            </Link>
+          </div>
+          <div>
+            <Link to="/" className="text-[11px] text-[#858A83] hover:text-[#343A35] hover:underline">
+              ← Back to ClinicOS Home
+            </Link>
+          </div>
         </div>
       </div>
     </div>
