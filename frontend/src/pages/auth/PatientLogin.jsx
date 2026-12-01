@@ -12,7 +12,7 @@ import { isValidEmail, isValidPin } from '../../utils/validators';
 
 const PatientLogin = () => {
   const navigate = useNavigate();
-  const { switchRole, login } = useAuth();
+  const { login } = useAuth();
   const [authMode, setAuthMode] = useState('password'); // 'password' or 'otp'
   const [loading, setLoading] = useState(false);
 
@@ -25,10 +25,10 @@ const PatientLogin = () => {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      email: 'aarav.patel@gmail.com',
-      password: 'Password@123',
-      clinicEmail: 'care@auraclinic.in',
-      accessCode: '849201',
+      email: '',
+      password: '',
+      clinicEmail: '',
+      accessCode: '',
     },
   });
 
@@ -40,20 +40,27 @@ const PatientLogin = () => {
           clinicEmail: data.clinicEmail,
           accessCode: data.accessCode,
         });
-        login(ROLES.RECEPTIONIST, res.user);
+        login(res.user.role, res.user, res.clinic);
         toast.success('Front desk signed in with 6-digit access code!');
         navigate('/receptionist/dashboard');
         return;
       }
 
       if (authMode === 'otp') {
-        toast.success('Simulation OTP 123456 sent to email/SMS!');
-        navigate('/otp-verification', { state: { email: data.email, role: ROLES.PATIENT } });
+        await authService.sendOtp({
+          identifier: data.email,
+          role: ROLES.PATIENT,
+          purpose: 'PatientLogin',
+        });
+        toast.success('If an account exists, a verification OTP has been sent.');
+        navigate('/otp-verification', {
+          state: { email: data.email, role: ROLES.PATIENT, purpose: 'PatientLogin' },
+        });
         return;
       }
 
       const res = await authService.loginPatient(data);
-      login(ROLES.PATIENT, res.user);
+      login(res.user.role, res.user);
       toast.success('Patient signed in successfully!');
       navigate('/patient/dashboard');
     } catch (err) {

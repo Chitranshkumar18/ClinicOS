@@ -1,37 +1,31 @@
 import api from './api';
-import { mockBillings } from '../data/mockData';
-
-let billingsData = [...mockBillings];
 
 export const billingService = {
   getAllInvoices: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return billingsData;
+    const res = await api.get('/billing/clinic');
+    return res.data?.data || [];
   },
 
-  getInvoiceById: async (invoiceNumber) => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return billingsData.find((b) => b.invoiceNumber === invoiceNumber) || billingsData[0];
+  getPatientInvoices: async () => {
+    const res = await api.get('/billing/patient');
+    return res.data?.data || [];
+  },
+
+  getInvoiceById: async (invoiceId) => {
+    const res = await api.get(`/billing/${invoiceId}`);
+    return res.data?.data || null;
   },
 
   createInvoice: async (data) => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    const newInvoice = {
-      invoiceNumber: `INV-2026-${1050 + billingsData.length + 1}`,
-      date: new Date().toISOString().split('T')[0],
-      ...data,
-    };
-    billingsData = [newInvoice, ...billingsData];
-    return newInvoice;
+    const res = await api.post('/billing', data);
+    return res.data?.data;
   },
 
-  updatePaymentStatus: async (invoiceNumber, status, paymentMethod) => {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    billingsData = billingsData.map((inv) =>
-      inv.invoiceNumber === invoiceNumber
-        ? { ...inv, paymentStatus: status, paymentMethod: paymentMethod || inv.paymentMethod }
-        : inv
-    );
-    return { success: true };
+  updatePaymentStatus: async (invoiceId, amount, paymentMethod) => {
+    const res = await api.patch(`/billing/${invoiceId}/payment`, {
+      amount,
+      paymentMethod,
+    });
+    return res.data?.data;
   },
 };

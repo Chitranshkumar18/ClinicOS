@@ -12,8 +12,8 @@ const MyLabReports = () => {
     const fetchReports = async () => {
       try {
         setLoading(true);
-        const data = await labReportService.getPatientReports('PAT-4081');
-        setReports(data);
+        const data = await labReportService.getPatientReports();
+        setReports(data || []);
       } catch (err) {
         console.error(err);
       } finally {
@@ -27,19 +27,25 @@ const MyLabReports = () => {
     <div className="space-y-6">
       <PageHeader
         title="My Diagnostic Lab Investigations"
-        description="Pathology and diagnostic reports verified and uploaded by Aura Care diagnostic centers."
+        description="Pathology and diagnostic reports uploaded by your clinic."
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {reports.map((report) => (
-          <LabReportCard
-            key={report.id}
-            report={report}
-            onView={(r) => toast.success(`Viewing diagnostic PDF: ${r.reportTitle} (Preview)`)}
-            onDownload={(r) => toast.success(`Downloading ${r.reportTitle} (Preview PDF)`)}
-          />
-        ))}
-      </div>
+      {!loading && reports.length === 0 ? (
+        <div className="card-clean p-8 bg-white text-center text-xs text-[#858A83]">
+          No diagnostic lab reports available yet.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {reports.map((report) => (
+            <LabReportCard
+              key={report._id || report.id}
+              report={report}
+              onView={(r) => toast.success(`Opening diagnostic report: ${r.reportName || r.reportTitle}`)}
+              onDownload={(r) => toast.success(`Downloading ${r.reportName || r.reportTitle}`)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

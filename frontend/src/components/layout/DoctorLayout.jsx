@@ -3,8 +3,9 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileNavigation from './MobileNavigation';
+import { useAuth } from '../../context/AuthContext';
 
-const getDoctorHeaderInfo = (pathname) => {
+const getDoctorHeaderInfo = (pathname, doctorName) => {
   if (pathname.includes('/appointments')) {
     return { title: 'Appointments & Consultations', subtitle: 'Manage today and upcoming patient schedules' };
   }
@@ -32,20 +33,22 @@ const getDoctorHeaderInfo = (pathname) => {
   if (pathname.includes('/profile')) {
     return { title: 'Doctor Credentials & Settings', subtitle: 'Medical registrations, clinic details & timings' };
   }
-  return { title: 'Doctor Dashboard', subtitle: 'Welcome back, Dr. Vikramaditya Sharma' };
+  return {
+    title: 'Doctor Dashboard',
+    subtitle: doctorName ? `Welcome back, ${doctorName}` : 'Clinical Workspace',
+  };
 };
 
 const DoctorLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
-  const { title, subtitle } = getDoctorHeaderInfo(location.pathname);
+  const { currentUser } = useAuth();
+  const { title, subtitle } = getDoctorHeaderInfo(location.pathname, currentUser?.name);
 
   return (
     <div className="min-h-screen bg-[#F7F6F0] flex">
-      {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col lg:pl-64 min-w-0 pb-16 lg:pb-8">
         <Header
           title={title}
@@ -57,7 +60,6 @@ const DoctorLayout = () => {
         </main>
       </div>
 
-      {/* Bottom bar for mobile */}
       <MobileNavigation />
     </div>
   );

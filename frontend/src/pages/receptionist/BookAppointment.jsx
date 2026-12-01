@@ -4,10 +4,8 @@ import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import PageHeader from '../../components/common/PageHeader';
 import Input from '../../components/common/Input';
-import Dropdown from '../../components/common/Dropdown';
 import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
-import { mockDoctors } from '../../data/mockData';
 import { patientService } from '../../services/patientService';
 import { appointmentService } from '../../services/appointmentService';
 import {
@@ -48,23 +46,25 @@ const BookAppointment = () => {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm({
     defaultValues: {
-      doctorId: 'DOC-101',
+      doctorId: '',
       date: new Date().toISOString().split('T')[0],
-      reason: 'General OPD Consultation & Health Checkup',
-      fee: 800,
+      reason: '',
     },
   });
 
   useEffect(() => {
     const fetchPatients = async () => {
-      const data = await patientService.getAllPatients();
-      setPatients(data);
-      if (data.length > 0) {
-        setSelectedPatient(data[0]);
+      try {
+        const data = await patientService.getAllPatients();
+        setPatients(data || []);
+        if (data && data.length > 0) {
+          setSelectedPatient(data[0]);
+        }
+      } catch {
+        setPatients([]);
       }
     };
     fetchPatients();
@@ -83,26 +83,19 @@ const BookAppointment = () => {
 
     try {
       setLoading(true);
-      const doctor = mockDoctors.find((d) => d.id === data.doctorId) || mockDoctors[0];
       const newApt = await appointmentService.bookAppointment({
-        patientId: selectedPatient.id,
-        patientName: selectedPatient.name,
-        patientAge: selectedPatient.age,
-        patientGender: selectedPatient.gender,
-        patientPhone: selectedPatient.phone,
-        doctorId: doctor.id,
-        doctorName: doctor.name,
-        department: doctor.specialization,
-        date: data.date,
-        time: selectedSlot,
+        patientId: selectedPatient._id || selectedPatient.id,
+        doctorId: data.doctorId,
+        appointmentDate: data.date,
+        appointmentTime: selectedSlot,
+        appointmentType: 'Walk-in',
         reason: data.reason,
-        fee: doctor.consultationFee,
       });
 
       setBookedConfirmation(newApt);
-      toast.success(`Appointment booked! Token #${newApt.tokenNumber} issued.`);
+      toast.success('Appointment booked successfully!');
     } catch (err) {
-      toast.error('Failed to book appointment');
+      toast.error(err.message || 'Failed to book appointment');
     } finally {
       setLoading(false);
     }
@@ -197,14 +190,12 @@ const BookAppointment = () => {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Dropdown
-                label="Select Consulting Physician"
-                options={mockDoctors.map((d) => ({
-                  value: d.id,
-                  label: `${d.name} (${d.specialization})`,
-                }))}
+              <Input
+                label="Consulting Physician ID"
+                placeholder="Enter Doctor ID"
                 required
-                {...register('doctorId', { required: 'Doctor is required' })}
+                {...register('doctorId', { required: 'Doctor ID is required' })}
+                error={errors.doctorId?.message}
               />
 
               <Input
@@ -245,12 +236,7 @@ const BookAppointment = () => {
               {...register('reason')}
             />
 
-            <div className="pt-4 border-t border-[#E8E7DF] flex items-center justify-between">
-              <div className="text-xs">
-                <span className="text-[#858A83] block">Consultation Fee</span>
-                <span className="text-base font-bold text-[#343A35]">₹800</span>
-              </div>
-
+            <div className="pt-4 border-t border-[#E8E7DF] flex items-center justify-end">
               <Button
                 type="submit"
                 variant="primary"
@@ -259,7 +245,7 @@ const BookAppointment = () => {
                 icon={CalendarPlus}
                 iconPosition="right"
               >
-                Confirm Booking & Issue Token
+                Confirm Booking &amp; Issue Token
               </Button>
             </div>
           </form>

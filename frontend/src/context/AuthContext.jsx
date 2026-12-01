@@ -1,60 +1,78 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { mockDoctors, mockPatients } from '../data/mockData';
-import { ROLES } from '../utils/constants';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { authService } from '../services/authService';
+import { clearCsrfToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  // Default to doctor for initial rich dashboard review, but easily switchable
-  const [currentRole, setCurrentRole] = useState(() => {
-    return localStorage.getItem('clinicos_preview_role') || ROLES.DOCTOR;
-  });
+  const [currentRole, setCurrentRole] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [currentClinic, setCurrentClinic] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  const [currentUser, setCurrentUser] = useState(() => {
-    const role = localStorage.getItem('clinicos_preview_role') || ROLES.DOCTOR;
-    if (role === ROLES.DOCTOR) return { ...mockDoctors[0], role: ROLES.DOCTOR };
-    if (role === ROLES.RECEPTIONIST) {
-      return {
-        id: 'REC-201',
-        name: 'Sunita Sharma',
-        role: ROLES.RECEPTIONIST,
-        clinicName: 'Aura Care Super Speciality Clinic',
-        email: 'frontdesk@auraclinic.in',
-      };
+  const restoreSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await authService.getMe();
+      if (data?.user) {
+        setCurrentUser(data.user);
+        setCurrentRole(data.user.role);
+        setCurrentClinic(data.clinic || null);
+        setIsAuthenticated(true);
+      } else {
+        setCurrentUser(null);
+        setCurrentRole(null);
+        setCurrentClinic(null);
+        setIsAuthenticated(false);
+      }
+    } catch {
+      setCurrentUser(null);
+      setCurrentRole(null);
+      setCurrentClinic(null);
+      setIsAuthenticated(false);
+      clearCsrfToken();
+    } finally {
+      setLoading(false);
     }
-    return { ...mockPatients[0], role: ROLES.PATIENT };
-  });
+  }, []);
 
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  useEffect(() => {
+    restoreSession();
+  }, [restoreSession]);
 
-  const switchRole = (newRole) => {
-    setCurrentRole(newRole);
-    localStorage.setItem('clinicos_preview_role', newRole);
-    if (newRole === ROLES.DOCTOR) {
-      setCurrentUser({ ...mockDoctors[0], role: ROLES.DOCTOR });
-    } else if (newRole === ROLES.RECEPTIONIST) {
-      setCurrentUser({
-        id: 'REC-201',
-        name: 'Sunita Sharma',
-        role: ROLES.RECEPTIONIST,
-        clinicName: 'Aura Care Super Speciality Clinic',
-        email: 'frontdesk@auraclinic.in',
-      });
-    } else if (newRole === ROLES.PATIENT) {
-      setCurrentUser({ ...mockPatients[0], role: ROLES.PATIENT });
-    }
-  };
-
-  const login = (role, userPayload) => {
+  const login = (role, userPayload, clinicPayload = null) => {
+    const resolvedRole = (userPayload?.role || role || '').toLowerCase();
     setIsAuthenticated(true);
-    setCurrentRole(role);
-    localStorage.setItem('clinicos_preview_role', role);
-    setCurrentUser(userPayload || (role === ROLES.DOCTOR ? mockDoctors[0] : mockPatients[0]));
+    setCurrentRole(resolvedRole);
+    setCurrentUser(userPayload ? { ...userPayload, role: resolvedRole } : null);
+    setCurrentClinic(clinicPayload || null);
   };
 
-  const logout = () => {
-    // For demo preview, keep role state but allow resetting to public
-    setIsAuthenticated(false);
+  const logout = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Clear client state even if session already expired
+    } finally {
+      setIsAuthenticated(false);
+      setCurrentUser(null);
+      setCurrentRole(null);
+      setCurrentClinic(null);
+      clearCsrfToken();
+    }
+  };
+
+  const logoutAll = async () => {
+    try {
+      await authService.logoutAll();
+    } finally {
+      setIsAuthenticated(false);
+      setCurrentUser(null);
+      setCurrentRole(null);
+      setCurrentClinic(null);
+      clearCsrfToken();
+    }
   };
 
   return (
@@ -62,10 +80,13 @@ export const AuthProvider = ({ children }) => {
       value={{
         currentRole,
         currentUser,
+        currentClinic,
         isAuthenticated,
-        switchRole,
+        loading,
         login,
         logout,
+        logoutAll,
+        restoreSession,
       }}
     >
       {children}

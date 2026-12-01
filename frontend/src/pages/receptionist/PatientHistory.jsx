@@ -19,7 +19,7 @@ import {
 
 const ReceptionistPatientHistory = () => {
   const [searchParams] = useSearchParams();
-  const initialId = searchParams.get('patientId') || 'PAT-4081';
+  const initialId = searchParams.get('patientId') || '';
 
   const [searchId, setSearchId] = useState(initialId);
   const [patient, setPatient] = useState(null);
@@ -27,23 +27,24 @@ const ReceptionistPatientHistory = () => {
   const [loading, setLoading] = useState(false);
 
   const fetchRecord = async (idToSearch) => {
+    if (!idToSearch) return;
     try {
       setLoading(true);
       const pat = await patientService.getPatientById(idToSearch);
       setPatient(pat);
-      if (pat) {
-        const rx = await prescriptionService.getPatientPrescriptions(pat.id);
-        setPrescriptions(rx);
-      }
+      setPrescriptions([]);
     } catch (err) {
       console.error(err);
+      setPatient(null);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchRecord(searchId);
+    if (searchId) {
+      fetchRecord(searchId);
+    }
   }, []);
 
   const handleSearchSubmit = (e) => {

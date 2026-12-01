@@ -1,53 +1,43 @@
 import api from './api';
-import { mockPrescriptions } from '../data/mockData';
-
-let prescriptionsData = [...mockPrescriptions];
 
 export const prescriptionService = {
   getAllPrescriptions: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return prescriptionsData;
+    const res = await api.get('/prescriptions/doctor');
+    return res.data?.data || [];
   },
 
   getPrescriptionById: async (id) => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return prescriptionsData.find((rx) => rx.id === id) || prescriptionsData[0];
+    const res = await api.get(`/prescriptions/${id}`);
+    return res.data?.data || null;
   },
 
-  getPatientPrescriptions: async (patientId) => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return prescriptionsData.filter((rx) => !patientId || rx.patientId === patientId);
+  getPatientPrescriptions: async () => {
+    const res = await api.get('/prescriptions/patient');
+    return res.data?.data || [];
   },
 
   createPrescription: async (data) => {
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    const newRx = {
-      id: `RX-${9080 + prescriptionsData.length + 1}`,
-      prescriptionNumber: `RX/2026/09${80 + prescriptionsData.length + 1}`,
-      date: new Date().toISOString().split('T')[0],
-      ...data,
-    };
-    prescriptionsData = [newRx, ...prescriptionsData];
-    return newRx;
+    const res = await api.post('/prescriptions', data);
+    return res.data?.data;
   },
 
   getTodayUpdatedMedicines: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    // Flatten today's medicines
+    const res = await api.get('/prescriptions/doctor');
+    const prescriptions = res.data?.data || [];
     const todayList = [];
-    prescriptionsData.forEach((rx) => {
-      rx.medicines.forEach((med) => {
+    prescriptions.forEach((rx) => {
+      (rx.medicines || []).forEach((med, idx) => {
         todayList.push({
-          id: `${rx.id}-${med.id}`,
-          patientName: rx.patientName,
-          patientId: rx.patientId,
+          id: `${rx._id || rx.id}-${idx}`,
+          patientName: rx.patientId?.name || rx.patientName || '',
+          patientId: rx.patientId?._id || rx.patientId || '',
           medicineName: med.name,
-          composition: med.composition,
+          composition: med.composition || '',
           dosage: med.dosage,
           frequency: med.frequency,
           duration: med.duration,
-          doctorName: rx.doctorName,
-          prescribedDate: rx.date,
+          doctorName: rx.doctorId?.name || rx.doctorName || '',
+          prescribedDate: rx.createdAt || rx.date,
         });
       });
     });

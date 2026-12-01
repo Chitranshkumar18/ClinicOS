@@ -11,7 +11,7 @@ import { ROLES } from '../../utils/constants';
 
 const DoctorLogin = () => {
   const navigate = useNavigate();
-  const { switchRole, login } = useAuth();
+  const { login } = useAuth();
   const [authMode, setAuthMode] = useState('password'); // 'password' or 'otp'
   const [loading, setLoading] = useState(false);
 
@@ -21,8 +21,8 @@ const DoctorLogin = () => {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      email: 'dr.vikram@auraclinic.in',
-      password: 'Password@123',
+      email: '',
+      password: '',
     },
   });
 
@@ -30,12 +30,19 @@ const DoctorLogin = () => {
     try {
       setLoading(true);
       if (authMode === 'otp') {
-        toast.success('Simulation OTP 123456 sent to email!');
-        navigate('/otp-verification', { state: { email: data.email, role: ROLES.DOCTOR } });
+        await authService.sendOtp({
+          identifier: data.email,
+          role: ROLES.DOCTOR,
+          purpose: 'DoctorLogin',
+        });
+        toast.success('If an account exists, a verification OTP has been sent.');
+        navigate('/otp-verification', {
+          state: { email: data.email, role: ROLES.DOCTOR, purpose: 'DoctorLogin' },
+        });
         return;
       }
       const res = await authService.loginDoctor(data);
-      login(ROLES.DOCTOR, res.user);
+      login(res.user.role, res.user, res.clinic);
       toast.success('Doctor signed in successfully!');
       navigate('/doctor/dashboard');
     } catch (err) {

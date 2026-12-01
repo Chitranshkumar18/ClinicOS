@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { KeyRound, ShieldCheck, ArrowRight, RotateCw } from 'lucide-react';
+import { KeyRound, ArrowRight, RotateCw } from 'lucide-react';
 import Button from '../../components/common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
@@ -10,12 +10,16 @@ import { ROLES } from '../../utils/constants';
 const OTPVerification = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { switchRole } = useAuth();
-  const targetEmail = location.state?.email || 'patient@email.com';
+  const { login } = useAuth();
+  const targetEmail = location.state?.email || '';
   const targetRole = location.state?.role || ROLES.PATIENT;
+  const targetPurpose =
+    location.state?.purpose ||
+    (targetRole === ROLES.DOCTOR ? 'DoctorLogin' : 'PatientLogin');
 
-  const [otp, setOtp] = useState(['1', '2', '3', '4', '5', '6']);
+  const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const handleInputChange = (val, index) => {
     if (!/^\d*$/.test(val)) return;
@@ -30,6 +34,12 @@ const OTPVerification = () => {
 
   const handleVerify = async (e) => {
     e.preventDefault();
+    if (!targetEmail) {
+      toast.error('Missing email or mobile target. Please restart login.');
+      navigate(targetRole === ROLES.DOCTOR ? '/doctor/login' : '/patient/login');
+      return;
+    }
+
     const code = otp.join('');
     if (code.length < 6) {
       toast.error('Please enter the full 6-digit code');
@@ -38,14 +48,43 @@ const OTPVerification = () => {
 
     try {
       setLoading(true);
-      await authService.verifyOtp({ target: targetEmail, otp: code });
+      const res = await authService.verifyOtp({
+        identifier: targetEmail,
+        otp: code,
+        role: targetRole,
+        purpose: targetPurpose,
+      });
       toast.success('Identity verified successfully!');
-      switchRole(targetRole);
-      navigate(`/${targetRole}/dashboard`);
+      if (res?.user) {
+        login(res.user.role, res.user, res.clinic);
+        navigate(`/${res.user.role}/dashboard`);
+      } else {
+        navigate(targetRole === ROLES.DOCTOR ? '/doctor/login' : '/patient/login');
+      }
     } catch (err) {
-      toast.error(err.message || 'Invalid code');
+      toast.error(err.message || 'Invalid or expired OTP code');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!targetEmail) {
+      toast.error('Missing target email or mobile');
+      return;
+    }
+    try {
+      setResending(true);
+      await authService.sendOtp({
+        identifier: targetEmail,
+        role: targetRole,
+        purpose: targetPurpose,
+      });
+      toast.success('If eligible, a new verification code has been sent.');
+    } catch (err) {
+      toast.error(err.message || 'Unable to resend OTP');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -60,8 +99,8 @@ const OTPVerification = () => {
         </span>
         <h2 className="text-2xl font-bold text-[#343A35] mt-2">Enter Verification Code</h2>
         <p className="text-xs text-[#858A83] mt-1.5 leading-relaxed">
-          We have sent a 6-digit temporary passcode to <br />
-          <strong className="text-[#343A35]">{targetEmail}</strong>
+          Enter the 6-digit passcode sent to <br />
+          <strong className="text-[#343A35]">{targetEmail || 'your registered contact'}</strong>
         </p>
 
         <form onSubmit={handleVerify} className="mt-6">
@@ -80,10 +119,6 @@ const OTPVerification = () => {
             ))}
           </div>
 
-          <p className="text-[11px] text-[#858A83] mb-5">
-            Preview hint: Default passcode is filled as <span className="font-mono font-bold text-[#78927C]">123456</span>
-          </p>
-
           <Button
             type="submit"
             variant="primary"
@@ -97,15 +132,26 @@ const OTPVerification = () => {
           </Button>
         </form>
 
-        <div className="mt-6 pt-4 border-t border-[#E8E7DF] flex items-center justify-center gap-2 text-xs text-[#858A83]">
-          <span>Didn't receive the code?</span>
-          <button
-            type="button"
-            onClick={() => toast.success('New OTP simulated: 123456')}
-            className="text-[#78927C] font-semibold hover:underline flex items-center gap-1"
-          >
-            <RotateCw className="w-3 h-3" /> Resend
-          </button>
+        <div className="mt-6 pt-4 border-t border-[#E8E7DF] space-y-2 text-xs text-[#858A83]">
+          <div className="flex items-center justify-center gap-2">
+            <span>Didn&apos;t receive the code?</span>
+            <button
+              type="button"
+              disabled={resending}
+              onClick={handleResend}
+              className="text-[#78927C] font-semibold hover:underline flex items-center gap-1 disabled:opacity-50"
+            >
+              <RotateCw className={`w-3 h-3 ${resending ? 'animate-spin' : ''}`} /> Resend
+            </button>
+          </div>
+          <div>
+            <Link
+              to={targetRole === ROLES.DOCTOR ? '/doctor/login' : '/patient/login'}
+              className="text-[11px] text-[#858A83] hover:text-[#343A35] hover:underline"
+            >
+              ← Back to Login
+            </Link>
+          </div>
         </div>
       </div>
     </div>

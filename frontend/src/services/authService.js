@@ -1,78 +1,163 @@
-import api from './api';
-import { mockDoctors, mockPatients } from '../data/mockData';
+import api, { clearCsrfToken, setCsrfToken } from './api';
 import { isValidEmail, isValidPin } from '../utils/validators';
 
+const extractAuthData = (response) => {
+  const payload = response.data?.data || {};
+  if (payload.csrfToken) {
+    setCsrfToken(payload.csrfToken);
+  }
+  return payload;
+};
+
 export const authService = {
-  // Doctor Auth Simulation
-  loginDoctor: async (credentials) => {
-    // In future: return (await api.post('/auth/doctor/login', credentials)).data;
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    const doctor = mockDoctors[0];
-    return {
-      user: { ...doctor, role: 'doctor' },
-      token: 'mock-jwt-doctor-token-clinicos',
-    };
+  // Doctor Auth
+  loginDoctor: async ({ email, password }) => {
+    const res = await api.post('/auth/doctor/login', {
+      email: (email || '').trim(),
+      password,
+    });
+    return extractAuthData(res);
   },
 
   registerDoctor: async (data) => {
-    // In future: return (await api.post('/auth/doctor/register', data)).data;
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    return {
-      success: true,
-      message: 'Doctor account registered successfully.',
-      doctor: { ...mockDoctors[0], ...data, role: 'doctor' },
-    };
+    const res = await api.post('/auth/doctor/register', {
+      clinicName: data.clinicName,
+      doctorName: data.doctorName,
+      email: (data.email || '').trim(),
+      password: data.password,
+      medicalRegistrationNumber: data.medicalRegistrationNumber || data.regNo,
+      specialization: data.specialization,
+      phone: data.phone || data.mobile,
+      clinicAddress: data.clinicAddress,
+    });
+    return extractAuthData(res);
   },
 
-  // Patient Auth Simulation
-  loginPatient: async (credentials) => {
-    // In future: return (await api.post('/auth/patient/login', credentials)).data;
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    const patient = mockPatients[0];
-    return {
-      user: { ...patient, role: 'patient' },
-      token: 'mock-jwt-patient-token-clinicos',
-    };
+  // Patient Auth
+  loginPatient: async ({ email, phone, mobile, identifier, password }) => {
+    const res = await api.post('/auth/patient/login', {
+      identifier: (identifier || email || phone || mobile || '').trim(),
+      password,
+    });
+    return extractAuthData(res);
   },
 
   registerPatient: async (data) => {
-    // In future: return (await api.post('/auth/patient/register', data)).data;
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    return {
-      success: true,
-      message: 'Patient registered successfully.',
-      patient: { ...mockPatients[0], ...data, role: 'patient' },
+    const payload = {
+      name: data.name,
+      email: (data.email || '').trim(),
+      phone: data.phone || data.mobile,
+      password: data.password,
+      gender: data.gender,
     };
+    if (data.age !== undefined && data.age !== '') {
+      payload.age = Number(data.age);
+    }
+    if (data.dateOfBirth) {
+      payload.dateOfBirth = data.dateOfBirth;
+    }
+
+    const res = await api.post('/auth/patient/register', payload);
+    return extractAuthData(res);
   },
 
-  // Receptionist Code Login
+  // Receptionist Access Code Login
   loginReceptionist: async ({ clinicEmail, accessCode }) => {
-    // In future: return (await api.post('/auth/receptionist/login', { clinicEmail, accessCode })).data;
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    if (!isValidEmail((clinicEmail || '').trim())) {
+    const normalizedEmail = (clinicEmail || '').trim();
+    if (!isValidEmail(normalizedEmail)) {
       throw new Error('Please enter a valid doctor or clinic email.');
     }
     if (!isValidPin(accessCode || '')) {
       throw new Error('Access code must contain exactly 6 numeric digits.');
     }
-    return {
-      user: {
-        id: 'REC-201',
-        name: 'Sunita Sharma (Front Desk)',
-        clinicEmail: clinicEmail.trim(),
-        clinicName: 'Aura Care Super Speciality Clinic',
-        role: 'receptionist',
-      },
-      token: 'mock-jwt-receptionist-token-clinicos',
-    };
+
+    const res = await api.post('/auth/receptionist/login', {
+      clinicEmail: normalizedEmail,
+      accessCode,
+    });
+    return extractAuthData(res);
   },
 
-  // OTP Verification
-  verifyOtp: async ({ target, otp }) => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    if (otp === '123456' || otp.length === 6) {
-      return { success: true, message: 'OTP verified successfully.' };
+  // OTP Authentication
+  sendOtp: async ({ identifier, target, role, purpose }) => {
+    const res = await api.post('/auth/otp/send', {
+      identifier: (identifier || target || '').trim(),
+      role,
+      purpose,
+    });
+    return res.data?.data || {};
+  },
+
+  verifyOtp: async ({ identifier, target, otp, role, purpose }) => {
+    const res = await api.post('/auth/otp/verify', {
+      identifier: (identifier || target || '').trim(),
+      otp,
+      role,
+      purpose,
+    });
+    return extractAuthData(res);
+  },
+
+  // Password Recovery
+  forgotPassword: async ({ email, role }) => {
+    const res = await api.post('/auth/forgot-password', {
+      email: (email || '').trim(),
+      role,
+    });
+    return res.data;
+  },
+
+  resetPassword: async ({ email, role, otp, token, newPassword }) => {
+    const res = await api.post('/auth/reset-password', {
+      email: (email || '').trim(),
+      role,
+      otp,
+      token,
+      newPassword,
+    });
+    return res.data;
+  },
+
+  // Session Lifecycle
+  getMe: async () => {
+    const res = await api.get('/auth/me');
+    return extractAuthData(res);
+  },
+
+  refreshSession: async () => {
+    const res = await api.post('/auth/refresh');
+    return extractAuthData(res);
+  },
+
+  logout: async () => {
+    try {
+      await api.post('/auth/logout');
+    } finally {
+      clearCsrfToken();
     }
-    throw new Error('Invalid OTP code. For preview use 123456.');
+  },
+
+  logoutAll: async () => {
+    try {
+      await api.post('/auth/logout-all');
+    } finally {
+      clearCsrfToken();
+    }
+  },
+
+  // Doctor: Receptionist Access Code Management
+  generateReceptionistAccessCode: async () => {
+    const res = await api.post('/doctor/receptionist-access-codes');
+    return res.data?.data || {};
+  },
+
+  getReceptionistAccessCodeStatus: async () => {
+    const res = await api.get('/doctor/receptionist-access-codes/status');
+    return res.data?.data || {};
+  },
+
+  revokeReceptionistAccessCode: async () => {
+    const res = await api.patch('/doctor/receptionist-access-codes/revoke');
+    return res.data;
   },
 };

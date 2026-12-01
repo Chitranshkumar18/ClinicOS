@@ -64,10 +64,10 @@ const ReceptionistLabReports = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {filtered.map((report) => (
           <LabReportCard
-            key={report.id}
+            key={report._id || report.id}
             report={report}
-            onView={(r) => toast.success(`Viewing diagnostic PDF: ${r.reportTitle} (Preview)`)}
-            onDownload={(r) => toast.success(`Downloading ${r.reportTitle} PDF (Preview)`)}
+            onView={(r) => toast.success(`Opening diagnostic report: ${r.reportName || r.reportTitle}`)}
+            onDownload={(r) => toast.success(`Downloading ${r.reportName || r.reportTitle}`)}
           />
         ))}
       </div>

@@ -3,8 +3,9 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileNavigation from './MobileNavigation';
+import { useAuth } from '../../context/AuthContext';
 
-const getReceptionistHeaderInfo = (pathname) => {
+const getReceptionistHeaderInfo = (pathname, clinicName) => {
   if (pathname.includes('/book-appointment')) {
     return { title: 'Book OPD Appointment', subtitle: 'Search patient, assign doctor and issue token' };
   }
@@ -29,20 +30,22 @@ const getReceptionistHeaderInfo = (pathname) => {
   if (pathname.includes('/profile')) {
     return { title: 'Front Desk Profile', subtitle: 'Clinic front office settings and support' };
   }
-  return { title: 'Front Desk Dashboard', subtitle: 'Aura Care Super Speciality Clinic' };
+  return { title: 'Front Desk Dashboard', subtitle: clinicName || 'Clinic Reception Desk' };
 };
 
 const ReceptionistLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
-  const { title, subtitle } = getReceptionistHeaderInfo(location.pathname);
+  const { currentClinic, currentUser } = useAuth();
+  const { title, subtitle } = getReceptionistHeaderInfo(
+    location.pathname,
+    currentClinic?.name || currentUser?.clinicName
+  );
 
   return (
     <div className="min-h-screen bg-[#F7F6F0] flex">
-      {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col lg:pl-64 min-w-0 pb-16 lg:pb-8">
         <Header
           title={title}

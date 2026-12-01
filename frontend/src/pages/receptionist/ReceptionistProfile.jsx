@@ -1,17 +1,16 @@
 import React from 'react';
 import PageHeader from '../../components/common/PageHeader';
-import Button from '../../components/common/Button';
-import { Building2, Mail, Phone, Clock, KeyRound, ShieldCheck } from 'lucide-react';
-import { useClinic } from '../../context/ClinicContext';
+import { Building2, ShieldCheck } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 const ReceptionistProfile = () => {
-  const { receptionistAccess } = useClinic();
+  const { currentUser, currentClinic } = useAuth();
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Front Desk Terminal Profile"
-        description="Active reception desk station details, clinic shifts and authorization code."
+        description="Active reception desk session details and clinic authorization."
       />
 
       <div className="card-clean p-6 bg-white space-y-6 max-w-2xl">
@@ -20,32 +19,30 @@ const ReceptionistProfile = () => {
             <Building2 className="w-7 h-7" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-[#343A35]">Reception Desk #01</h3>
-            <p className="text-xs text-[#858A83]">Aura Care Super Speciality Clinic • Ground Floor Lounge</p>
+            <h3 className="text-base font-bold text-[#343A35]">
+              {currentUser?.name || 'Front Desk Receptionist'}
+            </h3>
+            <p className="text-xs text-[#858A83]">
+              {currentClinic?.name || currentUser?.clinicName || 'Authorized Clinic'}
+            </p>
             <span className="text-[10px] font-bold text-[#78927C] bg-[#E5EAE1] px-2 py-0.5 rounded mt-1 inline-block">
-              Shift: Morning OPD (08:30 AM - 04:30 PM)
+              Active Reception Session
             </span>
           </div>
         </div>
 
         <div className="space-y-3 text-xs">
           <div className="flex justify-between py-2 border-b border-[#E8E7DF]">
-            <span className="text-[#858A83]">Station Terminal ID:</span>
-            <span className="font-mono font-bold text-[#343A35]">TERM-BLR-01</span>
-          </div>
-          <div className="flex justify-between py-2 border-b border-[#E8E7DF]">
-            <span className="text-[#858A83]">Current Authorization Code:</span>
-            <span className="font-mono font-bold text-[#78927C]">{receptionistAccess.code}</span>
-          </div>
-          <div className="flex justify-between py-2 border-b border-[#E8E7DF]">
-            <span className="text-[#858A83]">Code Expiry Date:</span>
-            <span className="font-semibold text-[#343A35]">
-              {receptionistAccess.expiryDate} ({receptionistAccess.daysRemaining} days remaining)
+            <span className="text-[#858A83]">Clinic Contact Email:</span>
+            <span className="font-medium text-[#343A35]">
+              {currentClinic?.email || currentUser?.email || '-'}
             </span>
           </div>
           <div className="flex justify-between py-2 border-b border-[#E8E7DF]">
-            <span className="text-[#858A83]">Front Desk Contact:</span>
-            <span className="font-medium text-[#343A35]">+91 98230 45812</span>
+            <span className="text-[#858A83]">Clinic Phone:</span>
+            <span className="font-medium text-[#343A35]">
+              {currentClinic?.phone || currentUser?.phone || '-'}
+            </span>
           </div>
         </div>
 

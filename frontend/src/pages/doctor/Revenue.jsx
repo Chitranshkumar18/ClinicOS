@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import PageHeader from '../../components/common/PageHeader';
 import DashboardStatCard from '../../components/common/DashboardStatCard';
-import { mockRevenueStats } from '../../data/mockData';
+import { billingService } from '../../services/billingService';
 import { formatCurrency } from '../../utils/formatCurrency';
 import {
   IndianRupee,
@@ -10,7 +10,6 @@ import {
   QrCode,
   Banknote,
   Calendar,
-  Download,
 } from 'lucide-react';
 import {
   BarChart,
@@ -21,72 +20,101 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import Button from '../../components/common/Button';
-import toast from 'react-hot-toast';
 
 const Revenue = () => {
+  const [invoices, setInvoices] = useState([]);
+
+  useEffect(() => {
+    const loadInvoices = async () => {
+      try {
+        const data = await billingService.getAllInvoices();
+        setInvoices(data || []);
+      } catch {
+        setInvoices([]);
+      }
+    };
+    loadInvoices();
+  }, []);
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const monthPrefix = todayStr.slice(0, 7);
+
+  const dailyRevenue = invoices
+    .filter((i) => (i.createdAt || '').startsWith(todayStr))
+    .reduce((sum, i) => sum + (i.paidAmount || 0), 0);
+
+  const monthlyRevenue = invoices
+    .filter((i) => (i.createdAt || '').startsWith(monthPrefix))
+    .reduce((sum, i) => sum + (i.paidAmount || 0), 0);
+
+  const avgFee =
+    invoices.length > 0
+      ? Math.round(invoices.reduce((sum, i) => sum + (i.totalAmount || 0), 0) / invoices.length)
+      : 0;
+
+  const upiTotal = invoices
+    .filter((i) => i.paymentMethod === 'UPI')
+    .reduce((sum, i) => sum + (i.paidAmount || 0), 0);
+  const cardTotal = invoices
+    .filter((i) => i.paymentMethod === 'Card')
+    .reduce((sum, i) => sum + (i.paidAmount || 0), 0);
+  const cashTotal = invoices
+    .filter((i) => i.paymentMethod === 'Cash')
+    .reduce((sum, i) => sum + (i.paidAmount || 0), 0);
+  const totalCollected = upiTotal + cardTotal + cashTotal;
+
+  const pct = (val) => (totalCollected > 0 ? `${Math.round((val / totalCollected) * 100)}%` : '0%');
+  const chartData = [{ day: 'Today', revenue: dailyRevenue }];
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="OPD Financial Analytics & Collections"
-        description="Comprehensive summary of doctor consultation fees, diagnostic additions and daily collections."
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            icon={Download}
-            onClick={() => toast.success('Exporting monthly revenue ledger (CSV simulation)...')}
-          >
-            Export Ledger
-          </Button>
-        }
+        description="Summary of doctor consultation fees, diagnostic additions and collections."
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <DashboardStatCard
           title="Daily Collection"
-          value={formatCurrency(mockRevenueStats.dailyRevenue)}
+          value={formatCurrency(dailyRevenue)}
           subtitle="Collected today"
           icon={IndianRupee}
           accentColor="#78927C"
-          trend={{ direction: 'up', value: '+14%' }}
         />
         <DashboardStatCard
           title="Monthly OPD Gross"
-          value={formatCurrency(mockRevenueStats.monthlyRevenue)}
+          value={formatCurrency(monthlyRevenue)}
           subtitle="Current calendar month"
           icon={TrendingUp}
           accentColor="#D6B77A"
-          trend={{ direction: 'up', value: '+18%' }}
         />
         <DashboardStatCard
           title="Average Consult Fee"
-          value={formatCurrency(800)}
-          subtitle="Per patient ticket size"
+          value={formatCurrency(avgFee)}
+          subtitle="Per invoice average"
           icon={Calendar}
           accentColor="#858A83"
         />
       </div>
 
-      {/* Bar Chart for Day-wise Breakdown */}
       <div className="card-clean p-6 bg-white space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-[#E8E7DF]">
           <div>
-            <h3 className="text-sm font-bold text-[#343A35]">Daily Revenue Trend (7 Days)</h3>
-            <p className="text-xs text-[#858A83]">Gross collections across previous week</p>
+            <h3 className="text-sm font-bold text-[#343A35]">Revenue Trend</h3>
+            <p className="text-xs text-[#858A83]">Recorded clinic collections</p>
           </div>
         </div>
 
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={mockRevenueStats.weeklyTrend}>
+            <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E8E7DF" vertical={false} />
               <XAxis dataKey="day" stroke="#858A83" fontSize={11} tickLine={false} />
               <YAxis
                 stroke="#858A83"
                 fontSize={11}
                 tickLine={false}
-                tickFormatter={(v) => `₹${v / 1000}k`}
+                tickFormatter={(v) => `₹${v}`}
               />
               <Tooltip
                 formatter={(val) => [formatCurrency(val), 'Revenue']}
@@ -103,7 +131,6 @@ const Revenue = () => {
         </div>
       </div>
 
-      {/* Breakdown by Payment Channel */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="card-clean p-5 bg-white flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -112,10 +139,10 @@ const Revenue = () => {
             </div>
             <div>
               <p className="text-xs font-semibold text-[#858A83]">UPI / QR Collections</p>
-              <h4 className="text-lg font-bold text-[#343A35]">{formatCurrency(12450)}</h4>
+              <h4 className="text-lg font-bold text-[#343A35]">{formatCurrency(upiTotal)}</h4>
             </div>
           </div>
-          <span className="text-xs font-bold text-[#78927C]">68%</span>
+          <span className="text-xs font-bold text-[#78927C]">{pct(upiTotal)}</span>
         </div>
 
         <div className="card-clean p-5 bg-white flex items-center justify-between">
@@ -124,11 +151,11 @@ const Revenue = () => {
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs font-semibold text-[#858A83]">POS Card Machine</p>
-              <h4 className="text-lg font-bold text-[#343A35]">{formatCurrency(4800)}</h4>
+              <p className="text-xs font-semibold text-[#858A83]">Card Payments</p>
+              <h4 className="text-lg font-bold text-[#343A35]">{formatCurrency(cardTotal)}</h4>
             </div>
           </div>
-          <span className="text-xs font-bold text-[#D6B77A]">26%</span>
+          <span className="text-xs font-bold text-[#D6B77A]">{pct(cardTotal)}</span>
         </div>
 
         <div className="card-clean p-5 bg-white flex items-center justify-between">
@@ -138,10 +165,10 @@ const Revenue = () => {
             </div>
             <div>
               <p className="text-xs font-semibold text-[#858A83]">Cash at Front Desk</p>
-              <h4 className="text-lg font-bold text-[#343A35]">{formatCurrency(1200)}</h4>
+              <h4 className="text-lg font-bold text-[#343A35]">{formatCurrency(cashTotal)}</h4>
             </div>
           </div>
-          <span className="text-xs font-bold text-[#858A83]">6%</span>
+          <span className="text-xs font-bold text-[#858A83]">{pct(cashTotal)}</span>
         </div>
       </div>
     </div>

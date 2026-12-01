@@ -4,19 +4,13 @@ import PageHeader from '../../components/common/PageHeader';
 import Button from '../../components/common/Button';
 import { prescriptionService } from '../../services/prescriptionService';
 import { labReportService } from '../../services/labReportService';
+import { useAuth } from '../../context/AuthContext';
 import { formatDate } from '../../utils/formatDate';
-import {
-  History,
-  FileText,
-  FlaskConical,
-  Calendar,
-  Stethoscope,
-  ArrowRight,
-  ShieldCheck,
-} from 'lucide-react';
+import { FileText } from 'lucide-react';
 
 const MyMedicalHistory = () => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const [prescriptions, setPrescriptions] = useState([]);
   const [labReports, setLabReports] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,12 +19,12 @@ const MyMedicalHistory = () => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [rx, labs] = await Promise.all([
-          prescriptionService.getPatientPrescriptions('PAT-4081'),
-          labReportService.getPatientReports('PAT-4081'),
+        const [rx, labs] = await Promise.allSettled([
+          prescriptionService.getPatientPrescriptions(),
+          labReportService.getPatientReports(),
         ]);
-        setPrescriptions(rx);
-        setLabReports(labs);
+        if (rx.status === 'fulfilled') setPrescriptions(rx.value || []);
+        if (labs.status === 'fulfilled') setLabReports(labs.value || []);
       } catch (err) {
         console.error(err);
       } finally {
@@ -47,18 +41,18 @@ const MyMedicalHistory = () => {
         description="Comprehensive timeline of your OPD clinical consultations, past diagnoses and diagnostic reports."
       />
 
-      {/* Patient Health Passport Header */}
       <div className="card-clean p-6 bg-white flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <h3 className="text-base font-bold text-[#343A35]">
-            Aarav Patel • Health Passport (PAT-4081)
+            {currentUser?.name || 'Patient'}{' '}
+            {currentUser?.patientId ? `• Health Passport (${currentUser.patientId})` : ''}
           </h3>
           <p className="text-xs text-[#858A83] mt-0.5">
-            Documented Allergies: Penicillin, Sulfa drugs • Blood Group: B+
+            {prescriptions.length} prescriptions • {labReports.length} lab reports
           </p>
         </div>
         <span className="text-xs font-mono font-bold text-[#78927C] bg-[#E5EAE1] px-3 py-1 rounded-full">
-          6 Total Visits Recorded
+          {prescriptions.length} Visits Recorded
         </span>
       </div>
 

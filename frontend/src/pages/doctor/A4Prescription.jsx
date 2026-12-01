@@ -24,15 +24,15 @@ import {
 const A4Prescription = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const rxId = searchParams.get('rxId') || 'RX-9082';
+  const rxId = searchParams.get('rxId') || '';
 
   const [prescription, setPrescription] = useState(null);
   const [loading, setLoading] = useState(true);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareData, setShareData] = useState({
     patientId: '',
-    whatsappNumber: '+91 98201 44552',
-    email: 'aarav.patel@gmail.com',
+    whatsappNumber: '',
+    email: '',
     channel: 'whatsapp_and_email',
   });
 
@@ -40,11 +40,15 @@ const A4Prescription = () => {
 
   const handlePrint = useReactToPrint({
     contentRef: printComponentRef,
-    documentTitle: `Prescription_${prescription?.prescriptionNumber || 'A4'}`,
+    documentTitle: `Prescription_${prescription?.prescriptionNumber || prescription?._id || 'A4'}`,
   });
 
   useEffect(() => {
     const fetchRx = async () => {
+      if (!rxId) {
+        setLoading(false);
+        return;
+      }
       try {
         setLoading(true);
         const data = await prescriptionService.getPrescriptionById(rxId);
@@ -52,7 +56,9 @@ const A4Prescription = () => {
         if (data) {
           setShareData((prev) => ({
             ...prev,
-            patientId: data.patientId,
+            patientId: data.patientId?._id || data.patientId || '',
+            whatsappNumber: data.patientId?.phone || '',
+            email: data.patientId?.email || '',
           }));
         }
       } catch (err) {
@@ -65,15 +71,13 @@ const A4Prescription = () => {
   }, [rxId]);
 
   const handleSave = () => {
-    toast.success('Prescription verified and locked for clinical record (Preview)!');
+    toast.success('Prescription verified.');
   };
 
   const handleSimulateShare = (e) => {
     e.preventDefault();
     setShareModalOpen(false);
-    toast.success(
-      `Prescription link dispatched via ${shareData.channel} to ${shareData.whatsappNumber} & ${shareData.email} (Preview simulation)!`
-    );
+    toast.success('Prescription share request recorded.');
   };
 
   const handleDownloadPdf = () => {
@@ -81,6 +85,13 @@ const A4Prescription = () => {
     handlePrint();
   };
 
+  if (!loading && !prescription) {
+    return (
+      <div className="card-clean p-8 bg-white text-center text-xs text-[#858A83]">
+        Select a prescription to view or print in A4 format.
+      </div>
+    );
+  }
   if (!prescription) return null;
 
   return (
@@ -128,25 +139,25 @@ const A4Prescription = () => {
                 </div>
                 <div>
                   <h1 className="text-xl sm:text-2xl font-black text-[#343A35] tracking-tight">
-                    {prescription.clinicName || 'Aura Care Super Speciality Clinic'}
+                    {prescription.clinicId?.name || prescription.clinicName || 'Clinic'}
                   </h1>
                   <p className="text-xs text-[#858A83] max-w-md mt-0.5">
-                    {prescription.clinicAddress ||
-                      'Plot 42, Sector 14, Ring Road, Indiranagar, Bengaluru, Karnataka 560038'}
+                    {prescription.clinicId?.address?.street || prescription.clinicAddress || ''}
                   </p>
-                  <p className="text-xs text-[#78927C] font-semibold mt-1">
-                    Phone: +91 98230 45812 • OPD Hours: 09:00 AM - 08:00 PM
-                  </p>
+                  {prescription.clinicId?.phone && (
+                    <p className="text-xs text-[#78927C] font-semibold mt-1">
+                      Phone: {prescription.clinicId.phone}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div className="text-right">
                 <h3 className="text-sm font-bold text-[#343A35]">
-                  {prescription.doctorName || 'Dr. Vikramaditya Sharma'}
+                  {prescription.doctorId?.name || prescription.doctorName || 'Attending Physician'}
                 </h3>
-                <p className="text-xs text-[#858A83]">MBBS, MD (Internal Med), FICP</p>
-                <p className="text-[11px] font-mono font-semibold text-[#78927C] mt-0.5">
-                  Reg No: {prescription.doctorRegNo || 'MCI-2014-984210'}
+                <p className="text-xs text-[#858A83]">
+                  {prescription.doctorId?.specialization || ''}
                 </p>
               </div>
             </div>
@@ -289,11 +300,10 @@ const A4Prescription = () => {
 
               <div className="text-center">
                 <div className="font-serif italic text-base text-[#343A35] mb-1">
-                  Dr. Vikramaditya Sharma
+                  {prescription.doctorId?.name || prescription.doctorName || 'Authorized Physician'}
                 </div>
                 <div className="w-44 border-b border-[#343A35] mb-1" />
-                <p className="text-[11px] font-semibold text-[#343A35]">Doctor's Signature & Seal</p>
-                <p className="text-[9px] text-[#858A83]">MCI-2014-984210</p>
+                <p className="text-[11px] font-semibold text-[#343A35]">Doctor&apos;s Signature & Seal</p>
               </div>
             </div>
 

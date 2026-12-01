@@ -9,20 +9,15 @@ import Modal from '../../components/common/Modal';
 import Input from '../../components/common/Input';
 import Dropdown from '../../components/common/Dropdown';
 import { billingService } from '../../services/billingService';
+import { useAuth } from '../../context/AuthContext';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { formatDate } from '../../utils/formatDate';
 import {
-  Receipt,
   Printer,
-  Plus,
-  CreditCard,
-  QrCode,
-  CheckCircle2,
-  FileText,
-  IndianRupee,
 } from 'lucide-react';
 
 const Billing = () => {
+  const { currentClinic } = useAuth();
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
@@ -174,12 +169,12 @@ const Billing = () => {
               <div className="flex justify-between items-start pb-4 border-b border-[#E8E7DF]">
                 <div>
                   <h3 className="font-bold text-sm text-[#343A35]">
-                    Aura Care Super Speciality Clinic
+                    {currentClinic?.name || 'Clinic Invoice'}
                   </h3>
                   <p className="text-[10px] text-[#858A83]">
-                    Indiranagar, Bengaluru • Phone: +91 98230 45812
+                    {currentClinic?.address?.street || ''}
+                    {currentClinic?.phone ? ` • Phone: ${currentClinic.phone}` : ''}
                   </p>
-                  <p className="text-[10px] text-[#858A83]">GSTIN: 29AAAAA0000A1Z5</p>
                 </div>
                 <div className="text-right">
                   <span className="font-mono font-bold text-sm text-[#78927C]">
@@ -234,7 +229,7 @@ const Billing = () => {
               </div>
 
               <div className="pt-4 border-t border-[#E8E7DF] text-center text-[10px] text-[#858A83]">
-                Thank you for choosing Aura Care Clinic. Get well soon!
+                Thank you for visiting {currentClinic?.name || 'our clinic'}. Get well soon!
               </div>
             </div>
 

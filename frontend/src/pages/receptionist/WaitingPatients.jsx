@@ -65,9 +65,9 @@ const ReceptionistWaitingPatients = () => {
               In Consultation Chamber
             </span>
             <h3 className="text-base font-bold text-[#343A35] mt-1">
-              Token #{servingToken} currently with Dr. Vikramaditya Sharma
+              Token #{servingToken} currently in consultation
             </h3>
-            <p className="text-xs text-[#858A83]">Consultation room 101 • Internal Medicine</p>
+            <p className="text-xs text-[#858A83]">Live OPD Consultation Queue</p>
           </div>
         </div>
 

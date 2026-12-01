@@ -1,62 +1,59 @@
 import api from './api';
-import { mockAppointments, mockWaitingQueue } from '../data/mockData';
-
-let appointmentsData = [...mockAppointments];
-let waitingQueueData = [...mockWaitingQueue];
 
 export const appointmentService = {
-  getAllAppointments: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return appointmentsData;
+  getAllAppointments: async (role = 'doctor') => {
+    const endpoint =
+      role === 'patient'
+        ? '/appointments/patient'
+        : role === 'receptionist'
+        ? '/appointments/clinic'
+        : '/appointments/doctor';
+    const res = await api.get(endpoint);
+    return res.data?.data || [];
   },
 
-  getTodayAppointments: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return appointmentsData.filter((apt) => apt.date === '2026-11-29');
+  getTodayAppointments: async (role = 'doctor') => {
+    const list = await appointmentService.getAllAppointments(role);
+    const today = new Date().toISOString().split('T')[0];
+    return list.filter((apt) => (apt.appointmentDate || apt.date || '').startsWith(today));
   },
 
-  getWaitingPatients: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return waitingQueueData;
+  getWaitingPatients: async (role = 'doctor') => {
+    const endpoint = role === 'patient' ? '/queue/patient' : '/queue/doctor';
+    const res = await api.get(endpoint);
+    return res.data?.data || [];
   },
 
-  getUpcomingAppointments: async () => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return appointmentsData.filter((apt) => apt.date >= '2026-11-29' && apt.status === 'Scheduled');
+  getUpcomingAppointments: async (role = 'doctor') => {
+    const list = await appointmentService.getAllAppointments(role);
+    return list.filter((apt) => !['Completed', 'Cancelled'].includes(apt.status));
   },
 
-  getPatientAppointments: async (patientId) => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return appointmentsData.filter((apt) => !patientId || apt.patientId === patientId);
+  getPatientAppointments: async () => {
+    const res = await api.get('/appointments/patient');
+    return res.data?.data || [];
   },
 
   bookAppointment: async (appointmentData) => {
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    const tokenInt = appointmentsData.length + 1;
-    const tokenNumber = tokenInt < 10 ? `0${tokenInt}` : `${tokenInt}`;
-    const newAppointment = {
-      id: `APT-${1000 + appointmentsData.length + 1}`,
-      tokenNumber,
-      status: 'Scheduled',
-      tokenStatus: 'Pending',
-      paymentStatus: 'Pending',
-      ...appointmentData,
-    };
-    appointmentsData = [newAppointment, ...appointmentsData];
-    return newAppointment;
+    const res = await api.post('/appointments', appointmentData);
+    return res.data?.data;
   },
 
   updateAppointmentStatus: async (id, status) => {
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    appointmentsData = appointmentsData.map((apt) => (apt.id === id ? { ...apt, status } : apt));
-    return { success: true, id, status };
+    const res = await api.patch(`/queue/${id}/status`, { status });
+    return res.data?.data;
   },
 
   rescheduleAppointment: async (id, { date, time }) => {
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    appointmentsData = appointmentsData.map((apt) =>
-      apt.id === id ? { ...apt, date, time, status: 'Scheduled' } : apt
-    );
-    return { success: true, id, date, time };
+    const res = await api.patch(`/appointments/${id}/reschedule`, {
+      appointmentDate: date,
+      appointmentTime: time,
+    });
+    return res.data?.data;
+  },
+
+  cancelAppointment: async (id) => {
+    const res = await api.patch(`/appointments/${id}/cancel`);
+    return res.data?.data;
   },
 };

@@ -2,43 +2,23 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
-  Search,
   User,
   LogOut,
   ChevronDown,
   Menu,
-  ShieldCheck,
-  Stethoscope,
-  Building2,
-  HeartPulse,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ROLES } from '../../utils/constants';
 
 const Header = ({ title, subtitle, onToggleSidebar }) => {
   const navigate = useNavigate();
-  const { currentRole, currentUser, switchRole, logout } = useAuth();
-  const [showRoleMenu, setShowRoleMenu] = useState(false);
+  const { currentRole, currentUser, logout } = useAuth();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
-  const handleRoleChange = (role) => {
-    switchRole(role);
-    setShowRoleMenu(false);
-    navigate(`/${role}/dashboard`);
-  };
-
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
-
-  const roleLabels = {
-    [ROLES.DOCTOR]: { name: 'Doctor Portal', icon: Stethoscope, color: 'text-[#78927C]' },
-    [ROLES.RECEPTIONIST]: { name: 'Receptionist Desk', icon: Building2, color: 'text-[#D6B77A]' },
-    [ROLES.PATIENT]: { name: 'Patient Portal', icon: HeartPulse, color: 'text-[#6E9878]' },
-  };
-
-  const ActiveRoleIcon = roleLabels[currentRole]?.icon || Stethoscope;
 
   return (
     <header className="sticky top-0 z-30 bg-[#F7F6F0]/95 backdrop-blur-md border-b border-[#E8E7DF] px-4 sm:px-6 py-3 transition-all">
@@ -63,80 +43,8 @@ const Header = ({ title, subtitle, onToggleSidebar }) => {
           </div>
         </div>
 
-        {/* Right: Role Switcher Pill + Notifications + User Avatar */}
+        {/* Right: Notifications + User Avatar */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Quick Portal Preview Switcher Badge */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowRoleMenu(!showRoleMenu)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#E5EAE1] text-[#343A35] hover:bg-[#d8e1d3] border border-[#d2dbcd] text-xs font-medium transition-all shadow-xs"
-              title="Switch UI Preview Role"
-            >
-              <ActiveRoleIcon className={`w-3.5 h-3.5 ${roleLabels[currentRole]?.color}`} />
-              <span className="hidden md:inline font-semibold">
-                {roleLabels[currentRole]?.name}
-              </span>
-              <span className="md:hidden capitalize font-semibold">{currentRole}</span>
-              <span className="text-[10px] px-1.5 py-0.2 bg-white/70 rounded text-[#858A83] font-mono">
-                Preview
-              </span>
-              <ChevronDown className="w-3 h-3 text-[#858A83]" />
-            </button>
-
-            {showRoleMenu && (
-              <div
-                className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-soft-lg border border-[#E8E7DF] py-1.5 z-50 animate-in fade-in"
-                onMouseLeave={() => setShowRoleMenu(false)}
-              >
-                <div className="px-3 py-1.5 border-b border-[#E8E7DF]">
-                  <p className="text-[10px] uppercase font-bold tracking-wider text-[#858A83]">
-                    Switch Portal View (Preview)
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleRoleChange(ROLES.DOCTOR)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs text-left hover:bg-[#F7F6F0] transition-colors ${
-                    currentRole === ROLES.DOCTOR ? 'bg-[#E5EAE1]/60 font-semibold text-[#343A35]' : 'text-[#343A35]'
-                  }`}
-                >
-                  <Stethoscope className="w-4 h-4 text-[#78927C]" />
-                  <div>
-                    <p className="font-medium">Doctor Portal</p>
-                    <p className="text-[10px] text-[#858A83]">OPD, Prescriptions & Records</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRoleChange(ROLES.RECEPTIONIST)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs text-left hover:bg-[#F7F6F0] transition-colors ${
-                    currentRole === ROLES.RECEPTIONIST ? 'bg-[#E5EAE1]/60 font-semibold text-[#343A35]' : 'text-[#343A35]'
-                  }`}
-                >
-                  <Building2 className="w-4 h-4 text-[#D6B77A]" />
-                  <div>
-                    <p className="font-medium">Receptionist Desk</p>
-                    <p className="text-[10px] text-[#858A83]">Queue, Booking & Billing</p>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRoleChange(ROLES.PATIENT)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs text-left hover:bg-[#F7F6F0] transition-colors ${
-                    currentRole === ROLES.PATIENT ? 'bg-[#E5EAE1]/60 font-semibold text-[#343A35]' : 'text-[#343A35]'
-                  }`}
-                >
-                  <HeartPulse className="w-4 h-4 text-[#6E9878]" />
-                  <div>
-                    <p className="font-medium">Patient Portal</p>
-                    <p className="text-[10px] text-[#858A83]">Appointments, QR & History</p>
-                  </div>
-                </button>
-              </div>
-            )}
-          </div>
-
           {/* Notifications Button */}
           <button
             type="button"
@@ -162,7 +70,7 @@ const Header = ({ title, subtitle, onToggleSidebar }) => {
               </div>
               <div className="hidden xl:block text-left">
                 <p className="text-xs font-semibold text-[#343A35] leading-none line-clamp-1">
-                  {currentUser?.name}
+                  {currentUser?.name || 'User'}
                 </p>
                 <p className="text-[10px] text-[#858A83] capitalize mt-0.5">{currentRole}</p>
               </div>
@@ -175,8 +83,8 @@ const Header = ({ title, subtitle, onToggleSidebar }) => {
                 onMouseLeave={() => setShowProfileMenu(false)}
               >
                 <div className="px-3 py-2 border-b border-[#E8E7DF]">
-                  <p className="text-xs font-semibold text-[#343A35] truncate">{currentUser?.name}</p>
-                  <p className="text-[10px] text-[#858A83] truncate">{currentUser?.email || 'user@clinicos.in'}</p>
+                  <p className="text-xs font-semibold text-[#343A35] truncate">{currentUser?.name || 'User'}</p>
+                  <p className="text-[10px] text-[#858A83] truncate">{currentUser?.email || ''}</p>
                 </div>
                 <button
                   type="button"

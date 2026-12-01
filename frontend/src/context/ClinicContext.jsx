@@ -1,34 +1,67 @@
-import React, { createContext, useContext, useState } from 'react';
-import { CLINIC_INFO } from '../utils/constants';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { authService } from '../services/authService';
+import { useAuth } from './AuthContext';
 
 const ClinicContext = createContext(null);
 
 export const ClinicProvider = ({ children }) => {
-  const [clinicInfo, setClinicInfo] = useState(CLINIC_INFO);
+  const { isAuthenticated, currentRole, currentClinic } = useAuth();
+  const [clinicInfo, setClinicInfo] = useState(null);
 
-  // 6-digit Receptionist access code valid for 5 days
   const [receptionistAccess, setReceptionistAccess] = useState({
-    code: '849201',
-    generatedDate: '2026-11-28',
-    expiryDate: '2026-12-03',
-    daysRemaining: 4,
+    code: null,
+    hasActiveCode: false,
+    generatedDate: null,
+    expiryDate: null,
+    daysRemaining: 0,
   });
 
-  const [servingToken, setServingToken] = useState('02');
+  const [servingToken, setServingToken] = useState('--');
 
-  const generateNewAccessCode = () => {
-    const newCode = Math.floor(100000 + Math.random() * 900000).toString();
+  useEffect(() => {
+    setClinicInfo(currentClinic || null);
+  }, [currentClinic]);
+
+  const fetchAccessCodeStatus = useCallback(async () => {
+    if (!isAuthenticated || currentRole !== 'doctor') {
+      return null;
+    }
+    try {
+      const status = await authService.getReceptionistAccessCodeStatus();
+      setReceptionistAccess((prev) => ({
+        ...prev,
+        hasActiveCode: Boolean(status.hasActiveCode),
+        expiryDate: status.expiresAt ? new Date(status.expiresAt).toISOString().split('T')[0] : null,
+        daysRemaining: status.daysRemaining || 0,
+      }));
+      return status;
+    } catch {
+      return null;
+    }
+  }, [isAuthenticated, currentRole]);
+
+  const generateNewAccessCode = async () => {
+    const res = await authService.generateReceptionistAccessCode();
     const today = new Date();
-    const expiry = new Date(today);
-    expiry.setDate(today.getDate() + 5);
-
     setReceptionistAccess({
-      code: newCode,
+      code: res.code,
+      hasActiveCode: true,
       generatedDate: today.toISOString().split('T')[0],
-      expiryDate: expiry.toISOString().split('T')[0],
-      daysRemaining: 5,
+      expiryDate: res.expiresAt ? new Date(res.expiresAt).toISOString().split('T')[0] : null,
+      daysRemaining: res.daysRemaining ?? 5,
     });
-    return newCode;
+    return res.code;
+  };
+
+  const revokeAccessCode = async () => {
+    await authService.revokeReceptionistAccessCode();
+    setReceptionistAccess({
+      code: null,
+      hasActiveCode: false,
+      generatedDate: null,
+      expiryDate: null,
+      daysRemaining: 0,
+    });
   };
 
   const advanceToken = (nextToken) => {
@@ -41,7 +74,9 @@ export const ClinicProvider = ({ children }) => {
         clinicInfo,
         setClinicInfo,
         receptionistAccess,
+        fetchAccessCodeStatus,
         generateNewAccessCode,
+        revokeAccessCode,
         servingToken,
         advanceToken,
       }}

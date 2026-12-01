@@ -6,12 +6,9 @@ import {
   CheckCircle2,
   Clock,
   IndianRupee,
-  Stethoscope,
   ArrowRight,
-  TrendingUp,
   FileText,
   QrCode,
-  AlertCircle,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -29,27 +26,47 @@ import DashboardStatCard from '../../components/common/DashboardStatCard';
 import AppointmentTable from '../../components/appointments/AppointmentTable';
 import QueueCard from '../../components/appointments/QueueCard';
 import Button from '../../components/common/Button';
+import api from '../../services/api';
 import { appointmentService } from '../../services/appointmentService';
-import { patientService } from '../../services/patientService';
-import { mockRevenueStats } from '../../data/mockData';
+import { useAuth } from '../../context/AuthContext';
 import { formatCurrency } from '../../utils/formatCurrency';
 
 const DoctorDashboard = () => {
   const navigate = useNavigate();
+  const { currentUser, currentClinic } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [waitingQueue, setWaitingQueue] = useState([]);
+  const [stats, setStats] = useState({
+    todayAppointments: 0,
+    totalPatients: 0,
+    completedConsultations: 0,
+    waitingPatients: 0,
+    dailyRevenue: 0,
+  });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
         setLoading(true);
-        const [todayApts, queue] = await Promise.all([
-          appointmentService.getTodayAppointments(),
-          appointmentService.getWaitingPatients(),
+        const [dashRes, todayApts, queue] = await Promise.allSettled([
+          api.get('/doctor/dashboard'),
+          appointmentService.getTodayAppointments('doctor'),
+          appointmentService.getWaitingPatients('doctor'),
         ]);
-        setAppointments(todayApts);
-        setWaitingQueue(queue);
+
+        if (dashRes.status === 'fulfilled' && dashRes.value?.data?.data) {
+          const d = dashRes.value.data.data;
+          setStats({
+            todayAppointments: d.todayAppointments || 0,
+            totalPatients: d.totalPatients || 0,
+            completedConsultations: d.completedConsultations || 0,
+            waitingPatients: d.waitingPatients || 0,
+            dailyRevenue: d.dailyRevenue || 0,
+          });
+        }
+        if (todayApts.status === 'fulfilled') setAppointments(todayApts.value || []);
+        if (queue.status === 'fulfilled') setWaitingQueue(queue.value || []);
       } catch (err) {
         console.error('Failed to load doctor dashboard', err);
       } finally {
@@ -59,22 +76,33 @@ const DoctorDashboard = () => {
     loadDashboardData();
   }, []);
 
-  const completedCount = appointments.filter((a) => a.status === 'Completed').length;
-  const waitingCount = waitingQueue.length;
+  const completedCount =
+    stats.completedConsultations || appointments.filter((a) => a.status === 'Completed').length;
+  const waitingCount = stats.waitingPatients || waitingQueue.length;
+  const statusDistribution = [
+    { status: 'Completed', count: completedCount, fill: '#6E9878' },
+    { status: 'Waiting', count: waitingCount, fill: '#D5A75D' },
+    {
+      status: 'Scheduled',
+      count: Math.max(0, appointments.length - completedCount - waitingCount),
+      fill: '#78927C',
+    },
+  ];
+  const revenueTrend = [{ day: 'Today', revenue: stats.dailyRevenue }];
 
   return (
     <div className="space-y-6">
-      {/* Top Welcome Banner with Quick Actions */}
       <div className="card-clean p-6 bg-gradient-to-r from-white via-white to-[#E5EAE1]/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#78927C] bg-[#E5EAE1] px-2.5 py-0.5 rounded-full">
             Active OPD Session
           </span>
           <h2 className="text-xl sm:text-2xl font-bold text-[#343A35] mt-1.5">
-            Good Morning, Dr. Vikramaditya Sharma
+            Welcome back, {currentUser?.name || 'Doctor'}
           </h2>
           <p className="text-xs text-[#858A83] mt-1">
-            Aura Care Super Speciality Clinic • Internal Medicine & Diabetology OPD
+            {currentClinic?.name || currentUser?.clinicName || 'ClinicOS Practice'}
+            {currentUser?.specialization ? ` • ${currentUser.specialization}` : ''}
           </p>
         </div>
 
@@ -98,19 +126,17 @@ const DoctorDashboard = () => {
         </div>
       </div>
 
-      {/* 5 Key Statistics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <DashboardStatCard
           title="Today's Appointments"
-          value={appointments.length}
+          value={stats.todayAppointments || appointments.length}
           subtitle="Scheduled for OPD"
           icon={Calendar}
           accentColor="#78927C"
-          trend={{ direction: 'up', value: '+12%' }}
         />
         <DashboardStatCard
           title="Total Registered"
-          value="1,248"
+          value={stats.totalPatients}
           subtitle="Active clinic records"
           icon={Users}
           accentColor="#858A83"
@@ -131,32 +157,29 @@ const DoctorDashboard = () => {
         />
         <DashboardStatCard
           title="Daily OPD Revenue"
-          value={formatCurrency(mockRevenueStats.dailyRevenue)}
+          value={formatCurrency(stats.dailyRevenue)}
           subtitle="Consultation + tests"
           icon={IndianRupee}
           accentColor="#D6B77A"
-          trend={{ direction: 'up', value: '+8%' }}
         />
       </div>
 
-      {/* Charts Grid: Weekly Trend & Status Distribution */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Revenue Analytics (Area Chart) */}
         <div className="card-clean p-5 lg:col-span-2 bg-white">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-[#E8E7DF]">
             <div>
-              <h3 className="text-sm font-bold text-[#343A35]">Weekly OPD Revenue & Consults</h3>
+              <h3 className="text-sm font-bold text-[#343A35]">OPD Revenue Overview</h3>
               <p className="text-xs text-[#858A83]">Daily collections in INR (₹)</p>
             </div>
             <div className="flex items-center gap-2">
               <span className="inline-block w-3 h-3 rounded-full bg-[#78927C]" />
-              <span className="text-xs text-[#343A35] font-medium">Revenue Trend</span>
+              <span className="text-xs text-[#343A35] font-medium">Revenue</span>
             </div>
           </div>
 
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={mockRevenueStats.weeklyTrend}>
+              <AreaChart data={revenueTrend}>
                 <defs>
                   <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#78927C" stopOpacity={0.4} />
@@ -169,7 +192,7 @@ const DoctorDashboard = () => {
                   stroke="#858A83"
                   fontSize={11}
                   tickLine={false}
-                  tickFormatter={(val) => `₹${val / 1000}k`}
+                  tickFormatter={(val) => `₹${val}`}
                 />
                 <Tooltip
                   formatter={(val) => [formatCurrency(val), 'Revenue']}
@@ -194,10 +217,9 @@ const DoctorDashboard = () => {
           </div>
         </div>
 
-        {/* Appointment Status Distribution (Donut Chart) */}
         <div className="card-clean p-5 bg-white">
           <div className="mb-4 pb-2 border-b border-[#E8E7DF]">
-            <h3 className="text-sm font-bold text-[#343A35]">Today's OPD Status Breakdown</h3>
+            <h3 className="text-sm font-bold text-[#343A35]">Today&apos;s OPD Status Breakdown</h3>
             <p className="text-xs text-[#858A83]">Consultation distribution</p>
           </div>
 
@@ -205,7 +227,7 @@ const DoctorDashboard = () => {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={mockRevenueStats.appointmentDistribution}
+                  data={statusDistribution}
                   dataKey="count"
                   nameKey="status"
                   cx="50%"
@@ -214,7 +236,7 @@ const DoctorDashboard = () => {
                   outerRadius={75}
                   paddingAngle={3}
                 >
-                  {mockRevenueStats.appointmentDistribution.map((entry, index) => (
+                  {statusDistribution.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Pie>
@@ -232,7 +254,7 @@ const DoctorDashboard = () => {
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            {mockRevenueStats.appointmentDistribution.map((item) => (
+            {statusDistribution.map((item) => (
               <div key={item.status} className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.fill }} />
                 <span className="text-[#858A83] truncate">{item.status}:</span>
@@ -243,9 +265,7 @@ const DoctorDashboard = () => {
         </div>
       </div>
 
-      {/* Main Grid: Waiting Queue & Today's Appointments */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Live Waiting Patients Column */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -262,25 +282,30 @@ const DoctorDashboard = () => {
           </div>
 
           <div className="space-y-3">
-            {waitingQueue.slice(0, 3).map((item) => (
-              <QueueCard
-                key={item.tokenNumber}
-                item={item}
-                isServing={item.status === 'In Consultation'}
-                onBeginConsultation={(q) => {
-                  navigate(`/doctor/consultation?patientId=${q.patientId}`);
-                }}
-              />
-            ))}
+            {waitingQueue.length === 0 ? (
+              <div className="card-clean p-5 bg-white text-xs text-[#858A83]">
+                No patients currently waiting in the queue.
+              </div>
+            ) : (
+              waitingQueue.slice(0, 3).map((item) => (
+                <QueueCard
+                  key={item._id || item.tokenNumber}
+                  item={item}
+                  isServing={item.status === 'In Consultation'}
+                  onBeginConsultation={(q) => {
+                    navigate(`/doctor/consultation?patientId=${q.patientId?._id || q.patientId}`);
+                  }}
+                />
+              ))
+            )}
           </div>
         </div>
 
-        {/* Today's Appointment Table Column */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[#78927C]" />
-              <h3 className="text-base font-bold text-[#343A35]">Today's Scheduled Consultations</h3>
+              <h3 className="text-base font-bold text-[#343A35]">Today&apos;s Scheduled Consultations</h3>
             </div>
             <Button
               variant="outline"
@@ -299,10 +324,12 @@ const DoctorDashboard = () => {
             showDoctor={false}
             role="doctor"
             onConsult={(apt) => {
-              navigate(`/doctor/consultation?patientId=${apt.patientId}&appointmentId=${apt.id}`);
+              navigate(
+                `/doctor/consultation?patientId=${apt.patientId?._id || apt.patientId}&appointmentId=${apt._id || apt.id}`
+              );
             }}
             onViewDetails={(apt) => {
-              navigate(`/doctor/patients/history?patientId=${apt.patientId}`);
+              navigate(`/doctor/patients/history?patientId=${apt.patientId?._id || apt.patientId}`);
             }}
           />
         </div>

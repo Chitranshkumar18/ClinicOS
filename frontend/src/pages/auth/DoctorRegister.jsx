@@ -12,7 +12,7 @@ import { authService } from '../../services/authService';
 
 const DoctorRegister = () => {
   const navigate = useNavigate();
-  const { switchRole, login } = useAuth();
+  const { login } = useAuth();
   const [loading, setLoading] = useState(false);
 
   const {
@@ -21,26 +21,26 @@ const DoctorRegister = () => {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      clinicName: 'Aura Care Super Speciality Clinic',
-      doctorName: 'Dr. Vikramaditya Sharma',
-      regNo: 'MCI-2014-984210',
-      specialization: 'Internal Medicine & Diabetology',
-      clinicAddress: 'Plot 42, Sector 14, Indiranagar, Bengaluru',
-      email: 'dr.vikram@auraclinic.in',
-      mobile: '+91 98450 12345',
-      password: 'Password@123',
+      clinicName: '',
+      doctorName: '',
+      regNo: '',
+      specialization: SPECIALIZATIONS[0],
+      clinicAddress: '',
+      email: '',
+      mobile: '',
+      password: '',
     },
   });
 
   const onSubmit = async (data) => {
     try {
       setLoading(true);
-      await authService.registerDoctor(data);
-      toast.success('Doctor account registered successfully (Preview Mode)!');
-      login(ROLES.DOCTOR, { ...data, name: data.doctorName, role: ROLES.DOCTOR });
+      const res = await authService.registerDoctor(data);
+      toast.success('Doctor account registered successfully!');
+      login(res.user.role, res.user, res.clinic);
       navigate('/doctor/dashboard');
     } catch (err) {
-      toast.error(err.message || 'Registration simulation error');
+      toast.error(err.message || 'Registration error');
     } finally {
       setLoading(false);
     }
@@ -136,11 +136,15 @@ const DoctorRegister = () => {
             label="Create Password"
             type="password"
             icon={Lock}
-            placeholder="Min 8 characters"
+            placeholder="Min 8 chars with upper, lower, number & symbol"
             required
             {...register('password', {
               required: 'Password is required',
-              minLength: { value: 6, message: 'Password must be at least 6 characters' },
+              minLength: { value: 8, message: 'Password must be at least 8 characters' },
+              pattern: {
+                value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,64}$/,
+                message: 'Include uppercase, lowercase, number, and special character',
+              },
             })}
             error={errors.password?.message}
           />

@@ -25,26 +25,27 @@ import {
 const PatientHistory = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const patientId = searchParams.get('patientId') || 'PAT-4081';
+  const patientId = searchParams.get('patientId') || '';
 
   const [patient, setPatient] = useState(null);
   const [prescriptions, setPrescriptions] = useState([]);
   const [labReports, setLabReports] = useState([]);
   const [activeTab, setActiveTab] = useState('consultations'); // 'consultations', 'prescriptions', 'labs'
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const loadDetails = async () => {
+      if (!patientId) return;
       try {
         setLoading(true);
-        const [pat, rx, labs] = await Promise.all([
+        const [pat, rx, labs] = await Promise.allSettled([
           patientService.getPatientById(patientId),
-          prescriptionService.getPatientPrescriptions(patientId),
-          labReportService.getPatientReports(patientId),
+          prescriptionService.getAllPrescriptions(),
+          labReportService.getAllReports(),
         ]);
-        setPatient(pat);
-        setPrescriptions(rx);
-        setLabReports(labs);
+        if (pat.status === 'fulfilled') setPatient(pat.value);
+        if (rx.status === 'fulfilled') setPrescriptions(rx.value || []);
+        if (labs.status === 'fulfilled') setLabReports(labs.value || []);
       } catch (err) {
         console.error(err);
       } finally {
@@ -54,7 +55,13 @@ const PatientHistory = () => {
     loadDetails();
   }, [patientId]);
 
-  if (!patient) return null;
+  if (!patient) {
+    return (
+      <div className="card-clean p-8 bg-white text-center text-xs text-[#858A83]">
+        Select a patient to view clinical history.
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

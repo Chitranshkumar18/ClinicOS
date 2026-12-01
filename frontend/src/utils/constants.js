@@ -44,13 +44,3 @@ export const SPECIALIZATIONS = [
   'Ophthalmology',
   'Psychiatry',
 ];
-
-export const CLINIC_INFO = {
-  name: 'Aura Care Super Speciality Clinic',
-  doctorName: 'Dr. Vikramaditya Sharma, MD (Internal Med)',
-  regNo: 'MCI-2014-984210',
-  phone: '+91 98230 45812',
-  email: 'care@auraclinic.in',
-  address: 'Plot 42, Sector 14, Ring Road, Indiranagar, Bengaluru, Karnataka 560038',
-  timing: 'Mon - Sat: 09:00 AM - 08:00 PM',
-};

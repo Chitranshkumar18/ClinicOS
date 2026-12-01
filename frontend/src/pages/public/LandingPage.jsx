@@ -25,12 +25,10 @@ import {
   Layers,
 } from 'lucide-react';
 import Button from '../../components/common/Button';
-import { useAuth } from '../../context/AuthContext';
 import { ROLES } from '../../utils/constants';
 
 const LandingPage = () => {
   const navigate = useNavigate();
-  const { switchRole } = useAuth();
   const [portalMenuOpen, setPortalMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const portalMenuRef = useRef(null);
@@ -56,8 +54,7 @@ const LandingPage = () => {
   }, []);
 
   const handleEnterPortal = (role) => {
-    switchRole(role);
-    navigate(`/${role}/dashboard`);
+    navigate(`/${role}/login`);
   };
 
   return (
@@ -195,9 +192,9 @@ const LandingPage = () => {
               size="sm"
               icon={ArrowRight}
               iconPosition="right"
-              onClick={() => handleEnterPortal(ROLES.DOCTOR)}
+              onClick={() => navigate('/doctor/register')}
             >
-              Live Demo
+              Register Clinic
             </Button>
 
             {/* Mobile Menu Button */}
@@ -697,17 +694,17 @@ const LandingPage = () => {
               <div className="border border-[#E8E7DF] p-6 rounded-lg bg-[#F7F6F0]/40">
                 <div className="flex justify-between items-start border-b border-[#E8E7DF] pb-4">
                   <div>
-                    <h4 className="font-bold text-sm text-[#343A35]">Aura Care Super Speciality Clinic</h4>
-                    <p className="text-[10px] text-[#858A83]">Dr. Vikramaditya Sharma, MD (Reg: MCI-2014-984210)</p>
+                    <h4 className="font-bold text-sm text-[#343A35]">ClinicOS Medical Center</h4>
+                    <p className="text-[10px] text-[#858A83]">Attending Physician, MD</p>
                   </div>
                   <span className="text-[10px] font-mono font-bold text-[#78927C] bg-[#E5EAE1] px-2 py-0.5 rounded">
-                    RX/2026/0982
+                    RX-FORMAT
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[10px] py-3 border-b border-[#E8E7DF] text-[#343A35]">
-                  <p><strong>Patient:</strong> Aarav Patel (38y/M)</p>
-                  <p><strong>Date:</strong> 29 Nov 2026</p>
-                  <p className="col-span-2"><strong>Diagnosis:</strong> Type-2 Diabetes Mellitus with Essential HTN</p>
+                  <p><strong>Patient:</strong> Verified Patient</p>
+                  <p><strong>Format:</strong> Standardized A4</p>
+                  <p className="col-span-2"><strong>Diagnosis:</strong> Structured Clinical Assessment</p>
                 </div>
                 <div className="py-3 text-[10px] space-y-1.5">
                   <div className="flex justify-between font-semibold text-[#78927C]">
@@ -797,9 +794,9 @@ const LandingPage = () => {
                 </div>
               </div>
               <h4 className="font-bold text-base text-[#343A35]">Patient Health Card QR</h4>
-              <p className="text-xs text-[#858A83] mt-1">PAT-4081 • Aarav Patel</p>
+              <p className="text-xs text-[#858A83] mt-1">Time-Limited Encrypted Token</p>
               <p className="text-[11px] text-[#78927C] mt-2 font-medium">
-                Encrypted Patient ID Reference (No exposed PII)
+                Zero Exposed PII
               </p>
             </div>
           </div>

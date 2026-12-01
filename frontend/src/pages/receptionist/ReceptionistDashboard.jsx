@@ -19,10 +19,11 @@ import Button from '../../components/common/Button';
 import { appointmentService } from '../../services/appointmentService';
 import { patientService } from '../../services/patientService';
 import { prescriptionService } from '../../services/prescriptionService';
-import { formatDate } from '../../utils/formatDate';
+import { useAuth } from '../../context/AuthContext';
 
 const ReceptionistDashboard = () => {
   const navigate = useNavigate();
+  const { currentUser, currentClinic } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [waitingQueue, setWaitingQueue] = useState([]);
   const [patients, setPatients] = useState([]);
@@ -33,16 +34,16 @@ const ReceptionistDashboard = () => {
     const loadData = async () => {
       try {
         setLoading(true);
-        const [todayApts, queue, patList, meds] = await Promise.all([
-          appointmentService.getTodayAppointments(),
-          appointmentService.getWaitingPatients(),
+        const [todayApts, queue, patList, meds] = await Promise.allSettled([
+          appointmentService.getTodayAppointments('receptionist'),
+          appointmentService.getWaitingPatients('receptionist'),
           patientService.getAllPatients(),
           prescriptionService.getTodayUpdatedMedicines(),
         ]);
-        setAppointments(todayApts);
-        setWaitingQueue(queue);
-        setPatients(patList);
-        setTodayMedicines(meds);
+        if (todayApts.status === 'fulfilled') setAppointments(todayApts.value || []);
+        if (queue.status === 'fulfilled') setWaitingQueue(queue.value || []);
+        if (patList.status === 'fulfilled') setPatients(patList.value || []);
+        if (meds.status === 'fulfilled') setTodayMedicines(meds.value || []);
       } catch (err) {
         console.error(err);
       } finally {
@@ -63,10 +64,10 @@ const ReceptionistDashboard = () => {
             Front Desk Console
           </span>
           <h2 className="text-xl sm:text-2xl font-bold text-[#343A35] mt-1.5">
-            Aura Care Reception & Triage Desk
+            {currentClinic?.name || currentUser?.clinicName || 'Clinic Reception Desk'}
           </h2>
           <p className="text-xs text-[#858A83] mt-1">
-            Indiranagar Clinic Branch • 6-Digit Access Valid for 4 more days
+            Front Office Queue, Appointments &amp; Billing Console
           </p>
         </div>
 

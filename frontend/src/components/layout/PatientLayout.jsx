@@ -3,8 +3,9 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileNavigation from './MobileNavigation';
+import { useAuth } from '../../context/AuthContext';
 
-const getPatientHeaderInfo = (pathname) => {
+const getPatientHeaderInfo = (pathname, patientName) => {
   if (pathname.includes('/book-appointment')) {
     return { title: 'Book Doctor Consultation', subtitle: 'Choose doctor, date and preferred time slot' };
   }
@@ -32,13 +33,17 @@ const getPatientHeaderInfo = (pathname) => {
   if (pathname.includes('/profile')) {
     return { title: 'Personal Health Profile', subtitle: 'Emergency contacts, allergies and blood group' };
   }
-  return { title: 'Patient Dashboard', subtitle: 'Welcome to your Aura Care health portal' };
+  return {
+    title: 'Patient Dashboard',
+    subtitle: patientName ? `Welcome back, ${patientName}` : 'Personal Health Portal',
+  };
 };
 
 const PatientLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
-  const { title, subtitle } = getPatientHeaderInfo(location.pathname);
+  const { currentUser } = useAuth();
+  const { title, subtitle } = getPatientHeaderInfo(location.pathname, currentUser?.name);
 
   return (
     <div className="min-h-screen bg-[#F7F6F0] flex">

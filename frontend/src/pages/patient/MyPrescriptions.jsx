@@ -13,7 +13,7 @@ const MyPrescriptions = () => {
     const fetchRx = async () => {
       try {
         setLoading(true);
-        const data = await prescriptionService.getPatientPrescriptions('PAT-4081');
+        const data = await prescriptionService.getPatientPrescriptions();
         setPrescriptions(data);
       } catch (err) {
         console.error(err);

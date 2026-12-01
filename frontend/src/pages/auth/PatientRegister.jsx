@@ -12,7 +12,7 @@ import { ROLES } from '../../utils/constants';
 
 const PatientRegister = () => {
   const navigate = useNavigate();
-  const { switchRole, login } = useAuth();
+  const { login } = useAuth();
   const [loading, setLoading] = useState(false);
 
   const {
@@ -21,24 +21,24 @@ const PatientRegister = () => {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      name: 'Aarav Patel',
+      name: '',
       gender: 'Male',
-      age: 38,
-      email: 'aarav.patel@gmail.com',
-      mobile: '+91 98201 44552',
-      password: 'Password@123',
+      age: '',
+      email: '',
+      mobile: '',
+      password: '',
     },
   });
 
   const onSubmit = async (data) => {
     try {
       setLoading(true);
-      await authService.registerPatient(data);
-      toast.success('Patient account registered successfully (Preview Mode)!');
-      login(ROLES.PATIENT, { ...data, id: 'PAT-4081', role: ROLES.PATIENT });
+      const res = await authService.registerPatient(data);
+      toast.success('Patient account registered successfully!');
+      login(res.user.role, res.user);
       navigate('/patient/dashboard');
     } catch (err) {
-      toast.error(err.message || 'Registration simulation error');
+      toast.error(err.message || 'Registration error');
     } finally {
       setLoading(false);
     }
@@ -112,11 +112,15 @@ const PatientRegister = () => {
             label="Password"
             type="password"
             icon={Lock}
-            placeholder="Min 6 characters"
+            placeholder="Min 8 chars with upper, lower, number & symbol"
             required
             {...register('password', {
               required: 'Password is required',
-              minLength: { value: 6, message: 'Password must be at least 6 characters' },
+              minLength: { value: 8, message: 'Password must be at least 8 characters' },
+              pattern: {
+                value: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,64}$/,
+                message: 'Include uppercase, lowercase, number, and special character',
+              },
             })}
             error={errors.password?.message}
           />

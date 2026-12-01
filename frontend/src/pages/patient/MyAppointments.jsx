@@ -28,8 +28,8 @@ const MyAppointments = () => {
   const fetchApts = async () => {
     try {
       setLoading(true);
-      const data = await appointmentService.getPatientAppointments('PAT-4081');
-      setAppointments(data);
+      const data = await appointmentService.getPatientAppointments();
+      setAppointments(data || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -42,10 +42,14 @@ const MyAppointments = () => {
   }, []);
 
   const handleCancelApt = async (aptId) => {
-    await appointmentService.updateAppointmentStatus(aptId, 'Cancelled');
-    toast.success('Appointment cancelled (Preview)');
-    setSelectedApt(null);
-    fetchApts();
+    try {
+      await appointmentService.cancelAppointment(aptId);
+      toast.success('Appointment cancelled');
+      setSelectedApt(null);
+      fetchApts();
+    } catch (err) {
+      toast.error(err.message || 'Unable to cancel appointment');
+    }
   };
 
   const filteredAppointments = appointments.filter((a) => {

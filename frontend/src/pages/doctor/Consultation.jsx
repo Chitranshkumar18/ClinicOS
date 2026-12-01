@@ -8,24 +8,23 @@ import Dropdown from '../../components/common/Dropdown';
 import Button from '../../components/common/Button';
 import { patientService } from '../../services/patientService';
 import { prescriptionService } from '../../services/prescriptionService';
+import { useAuth } from '../../context/AuthContext';
 import {
   Stethoscope,
   Plus,
   Trash2,
   Calendar,
   FileCheck,
-  Printer,
-  Share2,
   AlertCircle,
   Activity,
   History,
-  Save,
 } from 'lucide-react';
 
 const Consultation = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const patientId = searchParams.get('patientId') || 'PAT-4081';
+  const { currentUser, currentClinic } = useAuth();
+  const patientId = searchParams.get('patientId') || '';
 
   const [patient, setPatient] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -34,37 +33,28 @@ const Consultation = () => {
     register,
     control,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm({
     defaultValues: {
-      symptoms: 'Patient reports progressive fatigue and post-prandial heaviness since 2 weeks.',
-      diagnosis: 'Type-2 Diabetes Mellitus with Essential Hypertension',
-      bp: '124/82 mmHg',
-      pulse: '74 bpm',
-      weight: '76 kg',
-      spo2: '99%',
+      symptoms: '',
+      diagnosis: '',
+      bp: '',
+      pulse: '',
+      weight: '',
+      spo2: '',
       medicines: [
         {
-          name: 'Tab. Glycomet-GP 1/500',
-          composition: 'Glimepiride 1mg + Metformin 500mg',
-          dosage: '1 Tablet',
-          frequency: 'Twice daily (1-0-1)',
-          duration: '30 Days',
-          instructions: 'Take 15 mins before meals',
-        },
-        {
-          name: 'Tab. Telma 40',
-          composition: 'Telmisartan 40mg',
-          dosage: '1 Tablet',
-          frequency: 'Once daily (1-0-0)',
-          duration: '30 Days',
-          instructions: 'Post breakfast with warm water',
+          name: '',
+          composition: '',
+          dosage: '',
+          frequency: '',
+          duration: '',
+          instructions: '',
         },
       ],
-      dietAdvice: 'Low carbohydrate and strict sugar restriction. Walk 30 minutes daily.',
-      followUpDate: '2026-12-29',
-      clinicalNotes: 'Fundoscopy examination normal. No peripheral neuropathy symptoms.',
+      dietAdvice: '',
+      followUpDate: '',
+      clinicalNotes: '',
     },
   });
 
@@ -75,8 +65,13 @@ const Consultation = () => {
 
   useEffect(() => {
     const fetchPatient = async () => {
-      const data = await patientService.getPatientById(patientId);
-      setPatient(data);
+      if (!patientId) return;
+      try {
+        const data = await patientService.getPatientById(patientId);
+        setPatient(data);
+      } catch {
+        setPatient(null);
+      }
     };
     fetchPatient();
   }, [patientId]);
@@ -85,31 +80,35 @@ const Consultation = () => {
     try {
       setLoading(true);
       const newRx = await prescriptionService.createPrescription({
-        patientId: patient?.id,
-        patientName: patient?.name,
-        patientAge: patient?.age,
-        patientGender: patient?.gender,
-        patientAddress: patient?.address,
-        doctorName: 'Dr. Vikramaditya Sharma',
-        clinicName: 'Aura Care Super Speciality Clinic',
-        ...formData,
-        vitals: {
-          bp: formData.bp,
-          pulse: formData.pulse,
-          weight: formData.weight,
-          spo2: formData.spo2,
-        },
+        patientId: patient?._id || patient?.id || patientId,
+        appointmentId: searchParams.get('appointmentId') || undefined,
+        diagnosis: formData.diagnosis,
+        medicines: formData.medicines,
+        instructions: formData.dietAdvice,
+        followUpDate: formData.followUpDate || undefined,
       });
       toast.success('Consultation saved! Opening standardized A4 prescription.');
-      navigate(`/doctor/prescriptions/a4?rxId=${newRx.id}`);
+      navigate(`/doctor/prescriptions/a4?rxId=${newRx._id || newRx.id}`);
     } catch (err) {
-      toast.error('Simulation error while saving');
+      toast.error(err.message || 'Unable to save consultation');
     } finally {
       setLoading(false);
     }
   };
 
-  if (!patient) return null;
+  if (!patient) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Clinical Consultation"
+          description="Select a patient from appointments or queue to start a consultation."
+        />
+        <div className="card-clean p-6 bg-white text-xs text-[#858A83]">
+          No patient selected for consultation.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

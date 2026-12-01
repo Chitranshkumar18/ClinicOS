@@ -22,25 +22,24 @@ import {
 
 const UploadLabReport = () => {
   const navigate = useNavigate();
-  const [patientIdInput, setPatientIdInput] = useState('PAT-4081');
+  const [patientIdInput, setPatientIdInput] = useState('');
   const [patientPreview, setPatientPreview] = useState(null);
   const [selectedFile, setSelectedFile] = useState(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [sharePatientId, setSharePatientId] = useState('PAT-4081');
+  const [sharePatientId, setSharePatientId] = useState('');
   const [loading, setLoading] = useState(false);
 
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm({
     defaultValues: {
-      reportTitle: 'Comprehensive Glycemic & Lipid Profile',
+      reportTitle: '',
       category: 'Biochemistry',
       date: new Date().toISOString().split('T')[0],
-      labName: 'Aura Care In-House Diagnostic Center',
-      findingsSummary: 'Fasting glucose 118 mg/dL, HbA1c 6.8%. Normal renal parameters.',
+      labName: '',
+      findingsSummary: '',
     },
   });
 
@@ -84,21 +83,15 @@ const UploadLabReport = () => {
     e.preventDefault();
     try {
       setLoading(true);
-      await labReportService.uploadReport({
-        patientId: patientPreview.id,
-        patientName: patientPreview.name,
-        reportTitle: 'Comprehensive Glycemic & Lipid Profile',
-        category: 'Biochemistry',
-        date: new Date().toISOString().split('T')[0],
-        labName: 'Aura Care In-House Diagnostic Center',
-      });
+      const formData = new FormData();
+      if (selectedFile) formData.append('file', selectedFile);
+      formData.append('patientId', patientPreview._id || patientPreview.id);
+      await labReportService.uploadReport(formData);
       setShareModalOpen(false);
-      toast.success(
-        `Diagnostic report successfully attached & dispatched to Patient ID ${sharePatientId} (Preview Mode)!`
-      );
+      toast.success(`Diagnostic report attached to Patient ID ${sharePatientId}`);
       navigate('/receptionist/lab-reports');
     } catch (err) {
-      toast.error('Simulation error while uploading');
+      toast.error(err.message || 'Unable to upload lab report');
     } finally {
       setLoading(false);
     }
@@ -235,9 +228,9 @@ const UploadLabReport = () => {
             the Patient Portal.
           </p>
           <div className="p-3 bg-[#E5EAE1] rounded-xl text-xs space-y-1 text-[#343A35]">
-            <p className="font-semibold text-[#78927C]">Frontend Preview Mode</p>
+            <p className="font-semibold text-[#78927C]">Clinic Verification</p>
             <p className="text-[11px] text-[#858A83]">
-              Upload simulations generate mock attachment tokens without uploading to external cloud storage.
+              Reports are validated against your authenticated clinic session before attaching.
             </p>
           </div>
         </div>

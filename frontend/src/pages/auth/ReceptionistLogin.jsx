@@ -21,8 +21,8 @@ const ReceptionistLogin = () => {
     formState: { errors },
   } = useForm({
     defaultValues: {
-      clinicEmail: 'care@auraclinic.in',
-      accessCode: '849201',
+      clinicEmail: '',
+      accessCode: '',
     },
   });
 
@@ -33,7 +33,7 @@ const ReceptionistLogin = () => {
         clinicEmail: data.clinicEmail.trim(),
         accessCode: data.accessCode,
       });
-      login(ROLES.RECEPTIONIST, res.user);
+      login(res.user.role, res.user, res.clinic);
       toast.success('Front desk signed in with 6-digit access code!');
       navigate('/receptionist/dashboard');
     } catch (err) {

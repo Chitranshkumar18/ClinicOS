@@ -1,0 +1,115 @@
+{
+  "info": {
+    "name": "ClinicOS Auth & Authorization API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Cookie + CSRF authenticated endpoints for ClinicOS Doctor, Receptionist, and Patient portals."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "csrfToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Doctor Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/doctor/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinicName\": \"Aura Care Clinic\",\n  \"doctorName\": \"Dr. Vikram Sharma\",\n  \"email\": \"dr.vikram@auraclinic.in\",\n  \"password\": \"Password@123\",\n  \"medicalRegistrationNumber\": \"MCI-2014-984210\",\n  \"specialization\": \"General Medicine\",\n  \"phone\": \"9845012345\",\n  \"clinicAddress\": \"Plot 42, Sector 14, Bengaluru\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Doctor Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/doctor/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"dr.vikram@auraclinic.in\",\n  \"password\": \"Password@123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Generate Receptionist Access Code (Doctor)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-CSRF-Token", "value": "{{csrfToken}}" }
+        ],
+        "url": "{{baseUrl}}/doctor/receptionist-access-codes"
+      }
+    },
+    {
+      "name": "Receptionist Login (6-Digit Code)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/receptionist/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clinicEmail\": \"dr.vikram@auraclinic.in\",\n  \"accessCode\": \"123456\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Patient Register",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/patient/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Aarav Patel\",\n  \"gender\": \"Male\",\n  \"age\": 35,\n  \"email\": \"aarav.patel@gmail.com\",\n  \"mobile\": \"9820144552\",\n  \"password\": \"Password@123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Patient Login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/auth/patient/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identifier\": \"aarav.patel@gmail.com\",\n  \"password\": \"Password@123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Get Current Session (/auth/me)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/auth/me"
+      }
+    },
+    {
+      "name": "Refresh Access Token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+        "url": "{{baseUrl}}/auth/refresh"
+      }
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "Logout All Sessions",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "X-CSRF-Token", "value": "{{csrfToken}}" }],
+        "url": "{{baseUrl}}/auth/logout-all"
+      }
+    }
+  ]
+}
