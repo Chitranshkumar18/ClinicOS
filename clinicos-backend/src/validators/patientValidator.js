@@ -1,13 +1,8 @@
 
 import Joi from "joi";
 
-// Patient Registration Validation
 export const patientRegisterSchema = Joi.object({
-    name: Joi.string()
-        .trim()
-        .min(2)
-        .max(100)
-        .required(),
+    name: Joi.string().trim().min(2).max(100).required(),
 
     email: Joi.string()
         .trim()
@@ -19,44 +14,31 @@ export const patientRegisterSchema = Joi.object({
         .pattern(/^[6-9]\d{9}$/)
         .required(),
 
-    dateOfBirth: Joi.date()
-        .iso()
-        .max("now")
-        .optional(),
+    password: Joi.string()
+        .min(8)
+        .max(128)
+        .required(),
+
+    dateOfBirth: Joi.date().iso().max("now").optional(),
 
     gender: Joi.string()
         .valid("Male", "Female", "Other")
         .optional(),
 
     bloodGroup: Joi.string()
-        .valid(
-            "A+",
-            "A-",
-            "B+",
-            "B-",
-            "AB+",
-            "AB-",
-            "O+",
-            "O-"
-        )
+        .valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
         .optional(),
 
     address: Joi.object({
         street: Joi.string().trim().allow(""),
         city: Joi.string().trim().allow(""),
         state: Joi.string().trim().allow(""),
-        pincode: Joi.string()
-            .pattern(/^\d{6}$/)
-            .allow("")
+        pincode: Joi.string().pattern(/^\d{6}$/).allow("")
     }).optional()
 });
 
-// Patient Profile Update Validation
 export const updatePatientProfileSchema = Joi.object({
-    name: Joi.string()
-        .trim()
-        .min(2)
-        .max(100),
+    name: Joi.string().trim().min(2).max(100),
 
     email: Joi.string()
         .trim()
@@ -64,34 +46,30 @@ export const updatePatientProfileSchema = Joi.object({
         .lowercase()
         .allow(""),
 
-    phone: Joi.string()
-        .pattern(/^[6-9]\d{9}$/),
+    phone: Joi.string().pattern(/^[6-9]\d{9}$/),
 
-    dateOfBirth: Joi.date()
-        .iso()
-        .max("now"),
+    dateOfBirth: Joi.date().iso().max("now"),
 
-    gender: Joi.string()
-        .valid("Male", "Female", "Other"),
+    gender: Joi.string().valid("Male", "Female", "Other"),
 
     bloodGroup: Joi.string()
-        .valid(
-            "A+",
-            "A-",
-            "B+",
-            "B-",
-            "AB+",
-            "AB-",
-            "O+",
-            "O-"
-        ),
+        .valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"),
 
     address: Joi.object({
         street: Joi.string().trim().allow(""),
         city: Joi.string().trim().allow(""),
         state: Joi.string().trim().allow(""),
-        pincode: Joi.string()
-            .pattern(/^\d{6}$/)
-            .allow("")
+        pincode: Joi.string().pattern(/^\d{6}$/).allow("")
     })
 }).min(1);
+
+export const patientLoginSchema = Joi.object({
+    phone: Joi.string()
+        .pattern(/^[6-9]\d{9}$/)
+        .required(),
+
+    password: Joi.string()
+        .min(8)
+        .max(128)
+        .required()
+});

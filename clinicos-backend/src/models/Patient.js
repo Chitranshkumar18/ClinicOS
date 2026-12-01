@@ -1,5 +1,6 @@
 
 import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 
 const patientSchema = new mongoose.Schema(
     {
@@ -12,18 +13,24 @@ const patientSchema = new mongoose.Schema(
         email: {
             type: String,
             lowercase: true,
-            trim: true
+            trim: true,
+            sparse: true,
+            unique: true
         },
 
         phone: {
             type: String,
             required: true,
-            trim: true
+            trim: true,
+            unique: true
         },
 
-        dateOfBirth: {
-            type: Date
+        password: {
+            type: String,
+            select: false
         },
+
+        dateOfBirth: Date,
 
         gender: {
             type: String,
@@ -45,6 +52,11 @@ const patientSchema = new mongoose.Schema(
             pincode: String
         },
 
+        isVerified: {
+            type: Boolean,
+            default: false
+        },
+
         isActive: {
             type: Boolean,
             default: true
@@ -60,7 +72,18 @@ const patientSchema = new mongoose.Schema(
     }
 );
 
+// Hash password before saving
+patientSchema.pre("save", async function () {
+    if (!this.isModified("password") || !this.password) return;
+
+    this.password = await bcrypt.hash(this.password, 12);
+});
+
+// Compare password
+patientSchema.methods.isPasswordCorrect = async function (password) {
+    return await bcrypt.compare(password, this.password);
+};
+
 const Patient = mongoose.model("Patient", patientSchema);
 
 export default Patient;
-
