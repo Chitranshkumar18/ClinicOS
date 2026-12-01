@@ -1,7 +1,6 @@
 
 import mongoose from "mongoose";
 import crypto from "crypto";
-import bcrypt from "bcryptjs";
 
 import Receptionist from "../models/Receptionist.js";
 import ReceptionistAccessCode from "../models/ReceptionistAccessCode.js";
@@ -34,9 +33,6 @@ const activateReceptionistAccount = asyncHandler(async (req, res) => {
         .createHash("sha256")
         .update(accessCode)
         .digest("hex");
-
-    // Hash receptionist password
-    const hashedPassword = await bcrypt.hash(password, 12);
 
     const session = await mongoose.startSession();
 
@@ -87,7 +83,7 @@ const activateReceptionistAccount = asyncHandler(async (req, res) => {
                         clinicId: invitation.clinicId,
                         name: name.trim(),
                         email: normalizedEmail,
-                        password: hashedPassword,
+                        password,
                         phone: phone.trim(),
                         isActive: true
                     }

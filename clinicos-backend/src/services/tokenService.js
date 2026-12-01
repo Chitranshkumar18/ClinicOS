@@ -19,16 +19,27 @@ const hashToken = (token) => {
 };
 
 // Create a new login session
+
 const createSession = async (user, req) => {
+    const userId = user._id || user.userId;
+    const role = user.role || user.userRole;
+    const clinicId = user.clinicId || null;
+
+    if (!userId || !role) {
+        throw new ApiError(400, "Invalid user session details");
+    }
+
     const tokenFamily = crypto.randomUUID();
 
     const userPayload = {
-        userId: user._id.toString(),
-        role: user.role,
-        clinicId: user.clinicId?.toString() || null
+        userId: userId.toString(),
+        role,
+        clinicId: clinicId?.toString() || null
     };
 
-    const sessionObjectId = new (await import("mongoose")).default.Types.ObjectId();
+    const sessionObjectId = new (
+        await import("mongoose")
+    ).default.Types.ObjectId();
 
     const refreshToken = generateRefreshToken({
         ...userPayload,
@@ -40,9 +51,9 @@ const createSession = async (user, req) => {
 
     const session = await UserSession.create({
         _id: sessionObjectId,
-        userId: user._id,
-        userRole: user.role,
-        clinicId: user.clinicId || null,
+        userId,
+        userRole: role,
+        clinicId,
         refreshTokenHash: hashToken(refreshToken),
         tokenFamily,
         expiresAt: new Date(decoded.exp * 1000),
@@ -61,6 +72,7 @@ const createSession = async (user, req) => {
         session
     };
 };
+
 
 // Rotate refresh token
 const rotateRefreshToken = async (oldRefreshToken) => {
@@ -90,6 +102,15 @@ const rotateRefreshToken = async (oldRefreshToken) => {
 
     if (session.revokedAt || session.expiresAt <= new Date()) {
         throw new ApiError(401, "Session has expired or been revoked");
+    }
+
+    if (decoded.tokenFamily !== session.tokenFamily) {
+    await UserSession.updateOne(
+        { _id: session._id, revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+    );
+
+    throw new ApiError(401, "Invalid token family");
     }
 
     // Detect reuse of an already rotated refresh token

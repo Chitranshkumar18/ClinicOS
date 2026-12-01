@@ -1,6 +1,3 @@
-
-import bcrypt from "bcryptjs";
-
 import Receptionist from "../models/Receptionist.js";
 import Clinic from "../models/Clinic.js";
 
@@ -30,10 +27,8 @@ const loginReceptionist = asyncHandler(async (req, res) => {
         throw new ApiError(403, "Your receptionist account is inactive");
     }
 
-    const isPasswordCorrect = await bcrypt.compare(
-        password,
-        receptionist.password
-    );
+    const isPasswordCorrect =
+    await receptionist.isPasswordCorrect(password);
 
     if (!isPasswordCorrect) {
         throw new ApiError(401, "Invalid email or password");
@@ -48,13 +43,14 @@ const loginReceptionist = asyncHandler(async (req, res) => {
         throw new ApiError(403, "Clinic is inactive or unavailable");
     }
 
-    const sessionData = await createSession({
-        userId: receptionist._id,
-        userRole: "Receptionist",
-        clinicId: receptionist.clinicId,
-        userAgent: req.get("user-agent"),
-        ipAddress: req.ip
-    });
+    const sessionData = await createSession(
+             {
+        _id: receptionist._id,
+        role: "Receptionist",
+        clinicId: receptionist.clinicId
+       },
+       req
+    );
 
     const cookieOptions = {
         httpOnly: true,
